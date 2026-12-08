@@ -547,341 +547,340 @@ To avoid this use the &apos;Password in keyring&apos; button, or write ${keyring
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../main_window.py" line="194"/>
+        <location filename="../main_window.py" line="206"/>
         <source>Nome</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="195"/>
+        <location filename="../main_window.py" line="207"/>
         <source>Connessione</source>
         <translation>Connection</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="196"/>
+        <location filename="../main_window.py" line="208"/>
         <source>Password</source>
         <translation>Password</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="197"/>
+        <location filename="../main_window.py" line="209"/>
         <source>Schema</source>
         <translation>Schema</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="214"/>
+        <location filename="../main_window.py" line="226"/>
         <source>Modifica</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="222"/>
+        <location filename="../main_window.py" line="234"/>
         <source>Elimina</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="366"/>
+        <location filename="../main_window.py" line="378"/>
         <source>portachiavi</source>
         <translation>keyring</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="368"/>
+        <location filename="../main_window.py" line="380"/>
         <source>in chiaro</source>
         <translation>plain text</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="370"/>
+        <location filename="../main_window.py" line="382"/>
         <source>variabile</source>
         <translation>variable</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="403"/>
+        <location filename="../main_window.py" line="415"/>
         <source>Elimina connessione</source>
         <translation>Delete connection</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="404"/>
+        <location filename="../main_window.py" line="416"/>
         <source>Eliminare la connessione &apos;{0}&apos;?</source>
         <translation>Delete connection &apos;{0}&apos;?</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="453"/>
-        <location filename="../main_window.py" line="454"/>
+        <location filename="../main_window.py" line="465"/>
+        <location filename="../main_window.py" line="466"/>
         <source>Riduci a icona</source>
         <translation>Minimise</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="459"/>
-        <location filename="../main_window.py" line="460"/>
-        <location filename="../main_window.py" line="594"/>
+        <location filename="../main_window.py" line="471"/>
+        <location filename="../main_window.py" line="472"/>
+        <location filename="../main_window.py" line="606"/>
         <source>Ingrandisci</source>
         <translation>Maximise</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="465"/>
+        <location filename="../main_window.py" line="477"/>
         <source>Chiudi</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="598"/>
+        <location filename="../main_window.py" line="610"/>
         <source>Ripristina</source>
         <translation>Restore</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="777"/>
+        <location filename="../main_window.py" line="795"/>
         <source>Home</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="780"/>
+        <location filename="../main_window.py" line="798"/>
         <source>Configurazione</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="782"/>
+        <location filename="../main_window.py" line="800"/>
         <source>Scelta</source>
         <translation>Choose</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="785"/>
+        <location filename="../main_window.py" line="803"/>
         <source>Risultati</source>
         <translation>Results</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="847"/>
+        <location filename="../main_window.py" line="865"/>
         <source>Lingua:</source>
         <translation>Language:</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="903"/>
+        <location filename="../main_window.py" line="921"/>
         <source>Lingua</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="904"/>
+        <location filename="../main_window.py" line="922"/>
         <source>La nuova lingua sara&apos; attiva al prossimo avvio di DiFFDB.</source>
         <translation>The new language will take effect the next time DiFFDB starts.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="843"/>
+        <location filename="../main_window.py" line="861"/>
         <source>Preferenze</source>
         <translation>Preferences</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="216"/>
+        <location filename="../main_window.py" line="228"/>
         <source>Modifica la connessione {0}</source>
         <translation>Edit connection {0}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="224"/>
+        <location filename="../main_window.py" line="236"/>
         <source>Elimina la connessione {0}</source>
         <translation>Delete connection {0}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="434"/>
+        <location filename="../main_window.py" line="446"/>
         <source>Informazioni e aggiornamenti</source>
         <translation>About and updates</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="435"/>
+        <location filename="../main_window.py" line="447"/>
         <source>Informazioni</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="441"/>
+        <location filename="../main_window.py" line="453"/>
         <source>Cambia aspetto (Moderna / Retro)</source>
         <translation>Switch look (Modern / Retro)</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="442"/>
+        <location filename="../main_window.py" line="454"/>
         <source>Cambia aspetto</source>
         <translation>Switch look</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="447"/>
+        <location filename="../main_window.py" line="459"/>
         <source>Tema chiaro / scuro</source>
         <translation>Light / dark theme</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="448"/>
+        <location filename="../main_window.py" line="460"/>
         <source>Tema chiaro o scuro</source>
         <translation>Light or dark theme</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="466"/>
+        <location filename="../main_window.py" line="478"/>
         <source>Chiudi la finestra</source>
         <translation>Close the window</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="646"/>
+        <location filename="../main_window.py" line="658"/>
         <source>Colore dell&apos;interfaccia</source>
         <translation>Interface colour</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="715"/>
+        <location filename="../main_window.py" line="727"/>
         <source>Aggiornamento disponibile</source>
         <translation>Update available</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="717"/>
+        <location filename="../main_window.py" line="729"/>
         <source>E&apos; disponibile la versione {0}. Aprire la pagina per scaricarla?</source>
         <translation>Version {0} is available. Open the page to download it?</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="814"/>
+        <location filename="../main_window.py" line="832"/>
         <source>Aggiungi connessione</source>
         <translation>Add connection</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="819"/>
+        <location filename="../main_window.py" line="837"/>
         <source>Connessioni</source>
         <translation>Connections</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="861"/>
+        <location filename="../main_window.py" line="879"/>
         <source>Colore:</source>
         <translation>Colour:</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="866"/>
+        <location filename="../main_window.py" line="884"/>
         <source>Personalizza...</source>
         <translation>Customise…</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="872"/>
+        <location filename="../main_window.py" line="890"/>
         <source>Ripristina il colore predefinito</source>
         <translation>Reset to the default colour</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="920"/>
+        <location filename="../main_window.py" line="938"/>
         <source>Ambiente non trovato</source>
         <translation>Environment not found</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="921"/>
+        <location filename="../main_window.py" line="939"/>
         <source>La connessione &apos;{0}&apos; non esiste piu&apos;.</source>
         <translation>Connection &apos;{0}&apos; no longer exists.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="939"/>
+        <location filename="../main_window.py" line="957"/>
         <source>Connessioni mancanti</source>
         <translation>Missing connections</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="940"/>
+        <location filename="../main_window.py" line="958"/>
         <source>Configura almeno due connessioni nella scheda Configurazione.</source>
         <translation>Configure at least two connections in the Settings tab.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="944"/>
+        <location filename="../main_window.py" line="962"/>
         <source>Ambienti uguali</source>
         <translation>Same environment</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="945"/>
+        <location filename="../main_window.py" line="963"/>
         <source>Seleziona due ambienti diversi da confrontare.</source>
         <translation>Select two different environments to compare.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="948"/>
+        <location filename="../main_window.py" line="966"/>
         <source>Confronto in corso...</source>
         <translation>Comparing...</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="956"/>
-        <location filename="../main_window.py" line="981"/>
+        <location filename="../main_window.py" line="974"/>
+        <location filename="../main_window.py" line="999"/>
         <source>Nessun ambiente</source>
         <translation>No environment</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="957"/>
+        <location filename="../main_window.py" line="975"/>
         <source>Seleziona l&apos;ambiente da confrontare con lo snapshot.</source>
         <translation>Select the environment to compare with the snapshot.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="961"/>
+        <location filename="../main_window.py" line="979"/>
         <source>Snapshot da confrontare</source>
         <translation>Snapshot to compare</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="962"/>
-        <location filename="../main_window.py" line="988"/>
+        <location filename="../main_window.py" line="980"/>
+        <location filename="../main_window.py" line="1006"/>
         <source>Snapshot DiFFDB (*.json)</source>
         <translation>DiFFDB snapshot (*.json)</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="969"/>
+        <location filename="../main_window.py" line="987"/>
         <source>Snapshot illeggibile</source>
         <translation>Unreadable snapshot</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="973"/>
+        <location filename="../main_window.py" line="991"/>
         <source>Confronto con lo snapshot in corso...</source>
         <translation>Comparing with the snapshot...</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="982"/>
+        <location filename="../main_window.py" line="1000"/>
         <source>Seleziona l&apos;ambiente di cui salvare lo snapshot.</source>
         <translation>Select the environment to snapshot.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="987"/>
+        <location filename="../main_window.py" line="1005"/>
         <source>Dove salvare lo snapshot</source>
         <translation>Where to save the snapshot</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="993"/>
+        <location filename="../main_window.py" line="1011"/>
         <source>Lettura della struttura di {0}...</source>
         <translation>Reading the structure of {0}...</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1014"/>
+        <location filename="../main_window.py" line="1032"/>
         <source>Nessuna differenza trovata.</source>
         <translation>No differences found.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1017"/>
+        <location filename="../main_window.py" line="1035"/>
         <source>{0} differenze trovate.</source>
         <translation>{0} differences found.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1022"/>
+        <location filename="../main_window.py" line="1040"/>
         <source>Snapshot salvato.</source>
         <translation>Snapshot saved.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1024"/>
+        <location filename="../main_window.py" line="1042"/>
         <source>Snapshot salvato</source>
         <translation>Snapshot saved</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1024"/>
-        <location filename="../main_window.py" line="1164"/>
+        <location filename="../main_window.py" line="1042"/>
         <source>Salvato in:
 {0}</source>
         <translation>Saved to:
 {0}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1047"/>
+        <location filename="../main_window.py" line="1065"/>
         <source>Filtri</source>
         <translation>Filters</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1048"/>
+        <location filename="../main_window.py" line="1066"/>
         <source>Impossibile salvare i filtri in {0}: {1}</source>
         <translation>Could not save the filters to {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1053"/>
+        <location filename="../main_window.py" line="1071"/>
         <source>Filtri aggiornati: il prossimo confronto li applica.</source>
         <translation>Filters updated: the next comparison applies them.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1067"/>
-        <location filename="../main_window.py" line="1084"/>
+        <location filename="../main_window.py" line="1085"/>
+        <location filename="../main_window.py" line="1102"/>
         <source>Accetta differenze</source>
         <translation>Accept differences</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1070"/>
+        <location filename="../main_window.py" line="1088"/>
         <source>Segnare {0} differenze come note e volute?
 
 Non verranno piu&apos; mostrate nei prossimi confronti, finche&apos; non cambiano. La scelta viene salvata in:
@@ -892,12 +891,12 @@ They will no longer show in the next comparisons, until they change. The choice 
 {1}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1085"/>
+        <location filename="../main_window.py" line="1103"/>
         <source>Impossibile salvare in {0}: {1}</source>
         <translation>Could not save to {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1097"/>
+        <location filename="../main_window.py" line="1115"/>
         <source>{0} differenze accettate: non verranno piu&apos; mostrate.</source>
         <translation>{0} differences accepted: they will no longer be shown.</translation>
     </message>
@@ -910,58 +909,61 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation type="vanished">Connection error</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1120"/>
+        <location filename="../main_window.py" line="1138"/>
         <source>Annullamento in corso...</source>
         <translation>Cancelling...</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1126"/>
+        <location filename="../main_window.py" line="1144"/>
         <source>Operazione annullata.</source>
         <translation>Operation cancelled.</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1147"/>
+        <location filename="../main_window.py" line="1165"/>
         <source>Dove salvare i file</source>
         <translation>Where to save the files</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1160"/>
-        <location filename="../main_window.py" line="1177"/>
+        <location filename="../main_window.py" line="1198"/>
+        <source>Scrittura in corso...</source>
+        <translation>Writing...</translation>
+    </message>
+    <message>
+        <location filename="../main_window.py" line="1215"/>
         <source>Errore</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1161"/>
         <source>Impossibile scrivere il file: {0}</source>
-        <translation>Cannot write the file: {0}</translation>
+        <translation type="vanished">Cannot write the file: {0}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1164"/>
+        <location filename="../main_window.py" line="1168"/>
         <source>Excel esportato</source>
         <translation>Excel exported</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1178"/>
+        <location filename="../main_window.py" line="1216"/>
         <source>Impossibile scrivere i file: {0}</source>
         <translation>Cannot write the files: {0}</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1182"/>
+        <location filename="../main_window.py" line="1205"/>
         <source>Niente da generare</source>
         <translation>Nothing to generate</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1183"/>
+        <location filename="../main_window.py" line="1206"/>
         <source>Le differenze selezionate non producono script (es. solo avvisi).</source>
         <translation>The selected differences produce no script (e.g. warnings only).</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1186"/>
+        <location filename="../main_window.py" line="1171"/>
         <source>SQL esportato</source>
         <translation>SQL exported</translation>
     </message>
     <message>
-        <location filename="../main_window.py" line="1187"/>
+        <location filename="../main_window.py" line="1210"/>
         <source>File generati:
 {0}</source>
         <translation>Files generated:
@@ -971,230 +973,235 @@ They will no longer show in the next comparisons, until they change. The choice 
 <context>
     <name>ResultsTab</name>
     <message>
-        <location filename="../results_tab.py" line="208"/>
+        <location filename="../results_tab.py" line="245"/>
         <source>Nessun confronto ancora eseguito.</source>
         <translation>No comparison run yet.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="122"/>
+        <location filename="../results_tab.py" line="147"/>
         <source>Filtra per nome oggetto o colonna...</source>
         <translation>Filter by object or column name...</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="95"/>
+        <location filename="../results_tab.py" line="120"/>
         <source>Nessuna differenza</source>
         <translation>No differences</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="126"/>
+        <location filename="../results_tab.py" line="157"/>
         <source>Seleziona tutto</source>
         <translation>Select all</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="128"/>
+        <location filename="../results_tab.py" line="159"/>
         <source>Deseleziona</source>
         <translation>Clear selection</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="138"/>
+        <location filename="../results_tab.py" line="172"/>
         <source>Oggetto</source>
         <translation>Object</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="139"/>
+        <location filename="../results_tab.py" line="173"/>
         <source>Tipo</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="140"/>
+        <location filename="../results_tab.py" line="174"/>
         <source>Differenza</source>
         <translation>Difference</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="141"/>
+        <location filename="../results_tab.py" line="175"/>
         <source>Presente in</source>
         <translation>Present in</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="142"/>
+        <location filename="../results_tab.py" line="176"/>
         <source>Manca in</source>
         <translation>Missing in</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="143"/>
+        <location filename="../results_tab.py" line="177"/>
         <source>Dettaglio</source>
         <translation>Detail</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="154"/>
+        <location filename="../results_tab.py" line="188"/>
         <source>Accetta selezionate</source>
         <translation>Accept selected</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="157"/>
+        <location filename="../results_tab.py" line="191"/>
         <source>Segna le differenze spuntate come note e volute: non verranno piu&apos; mostrate nei prossimi confronti, finche&apos; non cambiano.</source>
         <translation>Mark the ticked differences as known and wanted: they will no longer show in the next comparisons, until they change.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="161"/>
+        <location filename="../results_tab.py" line="198"/>
         <source>Esporta Excel (tutto)</source>
         <translation>Export Excel (all)</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="163"/>
+        <location filename="../results_tab.py" line="200"/>
         <source>Esporta SQL (selezionati)</source>
         <translation>Export SQL (selected)</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="178"/>
+        <location filename="../results_tab.py" line="215"/>
         <source>Vai al filtro</source>
         <translation>Go to the filter</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="195"/>
+        <location filename="../results_tab.py" line="232"/>
         <source>Riepilogo</source>
         <translation>Summary</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="234"/>
-        <location filename="../results_tab.py" line="235"/>
+        <location filename="../results_tab.py" line="271"/>
+        <location filename="../results_tab.py" line="272"/>
         <source>{0} manca in {1}</source>
         <translation>{0} missing in {1}</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="236"/>
+        <location filename="../results_tab.py" line="273"/>
         <source>{0} presente in entrambi ma diverso</source>
         <translation>{0} present in both but different</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="245"/>
+        <location filename="../results_tab.py" line="282"/>
         <source>{0} e {1} hanno la stessa struttura: nessuna differenza.</source>
         <translation>{0} and {1} have the same structure: no differences.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="249"/>
+        <location filename="../results_tab.py" line="286"/>
         <source>{0}  →  {1}. Spunta le voci da includere nello script SQL.</source>
         <translation>{0}  →  {1}. Tick the entries to include in the SQL script.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="270"/>
+        <location filename="../results_tab.py" line="307"/>
         <source>{0} e {1} hanno la stessa struttura: non c&apos;e&apos; niente da allineare.</source>
         <translation>{0} and {1} have the same structure: there is nothing to align.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="450"/>
+        <location filename="../results_tab.py" line="491"/>
         <source>Tabelle e colonne</source>
         <translation>Tables and columns</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="451"/>
+        <location filename="../results_tab.py" line="492"/>
         <source>Indici, chiavi e vincoli</source>
         <translation>Indexes, keys and constraints</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="452"/>
+        <location filename="../results_tab.py" line="493"/>
         <source>Viste</source>
         <translation>Views</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="453"/>
+        <location filename="../results_tab.py" line="494"/>
         <source>Sequenze</source>
         <translation>Sequences</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="454"/>
+        <location filename="../results_tab.py" line="495"/>
         <source>Sinonimi</source>
         <translation>Synonyms</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="455"/>
-        <location filename="../results_tab.py" line="481"/>
+        <location filename="../results_tab.py" line="496"/>
+        <location filename="../results_tab.py" line="522"/>
         <source>Trigger</source>
         <translation>Trigger</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="456"/>
+        <location filename="../results_tab.py" line="497"/>
         <source>Procedure e funzioni</source>
         <translation>Procedures and functions</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="471"/>
+        <location filename="../results_tab.py" line="512"/>
         <source>Tabella</source>
         <translation>Table</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="472"/>
+        <location filename="../results_tab.py" line="513"/>
         <source>Colonna</source>
         <translation>Column</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="473"/>
+        <location filename="../results_tab.py" line="514"/>
         <source>Indice</source>
         <translation>Index</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="474"/>
+        <location filename="../results_tab.py" line="515"/>
         <source>Chiave primaria</source>
         <translation>Primary key</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="475"/>
+        <location filename="../results_tab.py" line="516"/>
         <source>Chiave esterna</source>
         <translation>Foreign key</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="476"/>
+        <location filename="../results_tab.py" line="517"/>
         <source>Vincolo di unicita&apos;</source>
         <translation>Unique constraint</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="477"/>
+        <location filename="../results_tab.py" line="518"/>
         <source>Vincolo CHECK</source>
         <translation>CHECK constraint</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="478"/>
+        <location filename="../results_tab.py" line="519"/>
         <source>Vista</source>
         <translation>View</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="479"/>
+        <location filename="../results_tab.py" line="520"/>
         <source>Sequenza</source>
         <translation>Sequence</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="480"/>
+        <location filename="../results_tab.py" line="521"/>
         <source>Sinonimo</source>
         <translation>Synonym</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="482"/>
+        <location filename="../results_tab.py" line="523"/>
         <source>Procedura</source>
         <translation>Procedure</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="483"/>
+        <location filename="../results_tab.py" line="524"/>
         <source>Funzione</source>
         <translation>Function</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="590"/>
+        <location filename="../results_tab.py" line="684"/>
+        <source>{0} di {1} mostrate</source>
+        <translation>{0} of {1} shown</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="714"/>
         <source>Niente da accettare</source>
         <translation>Nothing to accept</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="604"/>
+        <location filename="../results_tab.py" line="728"/>
         <source>Niente da esportare</source>
         <translation>Nothing to export</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="591"/>
-        <location filename="../results_tab.py" line="605"/>
+        <location filename="../results_tab.py" line="715"/>
+        <location filename="../results_tab.py" line="729"/>
         <source>Spunta almeno una differenza.</source>
         <translation>Tick at least one difference.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="623"/>
+        <location filename="../results_tab.py" line="760"/>
         <source>Esporta SQL ({0} selezionati)</source>
         <translation>Export SQL ({0} selected)</translation>
     </message>

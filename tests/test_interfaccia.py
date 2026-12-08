@@ -459,56 +459,107 @@ def test_ripeti_confronto_su_ambiente_sparito_avverte(finestra, box, monkeypatch
     assert finestra.tabWidget.currentIndex() == TAB_SCELTA
 
 
-def test_export_excel_scrive_e_conferma(finestra, box, config, monkeypatch):
-    from diffdb import main_window
+def _attendi_export(finestra, app, limite=10.0):
+    """Aspetta che la scrittura finisca, facendo girare il ciclo degli eventi.
+
+    L'export sta su un thread suo (vedi ExportWorker): senza aspettare, il
+    test guarderebbe la finestra prima che il file esista e prima che il
+    messaggio di esito sia stato mostrato.
+    """
+    import time
+    scaduto = time.monotonic() + limite
+    while finestra._exp_thread is not None and time.monotonic() < scaduto:
+        app.processEvents()
+    assert finestra._exp_thread is None, "la scrittura non e' terminata"
+
+
+def test_export_excel_scrive_e_conferma(finestra, app, box, config, monkeypatch):
+    from diffdb import report
     monkeypatch.setattr(finestra, "_ask_output_dir", lambda: str(config))
-    monkeypatch.setattr(main_window, "write_excel", lambda diff, d: f"{d}/diff.xlsx")
+    monkeypatch.setattr(report, "write_excel", lambda diff, d: f"{d}/diff.xlsx")
 
     finestra.export_excel(_diff())
+    _attendi_export(finestra, app)
     assert box["information"]
 
 
-def test_export_excel_annullato_non_scrive(finestra, box, monkeypatch):
-    from diffdb import main_window
+def test_export_excel_annullato_non_scrive(finestra, app, box, monkeypatch):
+    from diffdb import report
     monkeypatch.setattr(finestra, "_ask_output_dir", lambda: "")   # dialogo annullato
     chiamato = []
-    monkeypatch.setattr(main_window, "write_excel", lambda *a: chiamato.append(1))
+    monkeypatch.setattr(report, "write_excel", lambda *a: chiamato.append(1))
 
     finestra.export_excel(_diff())
+    assert finestra._exp_thread is None      # non e' nemmeno partito
     assert not chiamato and not box["information"]
 
 
-def test_export_excel_errore_mostra_critico(finestra, box, config, monkeypatch):
-    from diffdb import main_window
+def test_export_excel_errore_mostra_critico(finestra, app, box, config, monkeypatch):
+    from diffdb import report
     monkeypatch.setattr(finestra, "_ask_output_dir", lambda: str(config))
 
     def esplode(diff, d):
         raise OSError("disco pieno")
-    monkeypatch.setattr(main_window, "write_excel", esplode)
+    monkeypatch.setattr(report, "write_excel", esplode)
 
     finestra.export_excel(_diff())
+    _attendi_export(finestra, app)
     assert box["critical"]
 
 
-def test_export_sql_senza_script_lo_dice(finestra, box, config, monkeypatch):
-    from diffdb import main_window
+def test_export_sql_senza_script_lo_dice(finestra, app, box, config, monkeypatch):
+    from diffdb import report
     monkeypatch.setattr(finestra, "_ask_output_dir", lambda: str(config))
-    monkeypatch.setattr(main_window, "write_sql", lambda diff, d, totali=None: [])
+    monkeypatch.setattr(report, "write_sql", lambda diff, d, totali=None: [])
 
     finestra.export_sql(_diff())
+    _attendi_export(finestra, app)
     assert box["information"]
     assert "generare" in box["information"][0][0].lower()   # il titolo lo dice
 
 
-def test_export_sql_scrive_i_file(finestra, box, config, monkeypatch):
-    from diffdb import main_window
+def test_export_sql_scrive_i_file(finestra, app, box, config, monkeypatch):
+    from diffdb import report
     monkeypatch.setattr(finestra, "_ask_output_dir", lambda: str(config))
-    monkeypatch.setattr(main_window, "write_sql",
+    monkeypatch.setattr(report, "write_sql",
                         lambda diff, d, totali=None: [f"{d}/allinea.sql"])
 
     finestra.export_sql(_diff())
+    _attendi_export(finestra, app)
     assert box["information"]
     assert "allinea.sql" in box["information"][0][1]
+
+
+def test_la_finestra_resta_viva_durante_la_scrittura(finestra, app, box, config,
+                                                     monkeypatch):
+    """Il punto di spostare l'export su un thread: la GUI risponde.
+
+    Il finto write_excel si blocca finche' il test non lo libera; nel
+    frattempo la finestra deve processare eventi e dire che sta lavorando.
+    """
+    import threading
+
+    from diffdb import report
+    libera = threading.Event()
+    monkeypatch.setattr(finestra, "_ask_output_dir", lambda: str(config))
+
+    def lento(diff, d):
+        assert libera.wait(10), "il test non ha liberato la scrittura"
+        return f"{d}/diff.xlsx"
+    monkeypatch.setattr(report, "write_excel", lento)
+
+    finestra.export_excel(_diff())
+    # Mentre il file si scrive: eventi processati e pulsanti spenti.
+    for _ in range(20):
+        app.processEvents()
+    assert finestra._exp_thread is not None
+    assert not finestra.results_tab.export_excel_button.isEnabled()
+    assert finestra.results_tab.stato_label.text()
+
+    libera.set()
+    _attendi_export(finestra, app)
+    assert box["information"]
+    assert finestra.results_tab.stato_label.text() == ""
 
 
 def test_massimizza_cambia_il_simbolo(finestra):

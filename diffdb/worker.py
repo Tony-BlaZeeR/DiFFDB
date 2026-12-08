@@ -56,6 +56,49 @@ class CompareWorker(QObject):
             self.finished.emit(diff)
 
 
+# I due formati che l'export puo' scrivere.
+EXPORT_EXCEL = "excel"
+EXPORT_SQL = "sql"
+
+
+class ExportWorker(QObject):
+    """Scrive report Excel e script SQL fuori dal thread della GUI.
+
+    Su un confronto grande la scrittura impiega secondi - pandas e openpyxl
+    per l'Excel, la generazione del DDL per gli script - e farla sul thread
+    della GUI congelava la finestra senza nemmeno dire che stava lavorando.
+    """
+
+    progress = Signal(str)
+    finished = Signal(object)   # elenco dei percorsi scritti
+    failed = Signal(str)
+
+    def __init__(self, diff, cartella: str, formato: str, totali=None):
+        super().__init__()
+        self.diff = diff
+        self.cartella = cartella
+        self.formato = formato
+        self.totali = totali
+
+    def run(self):
+        # Importato qui e non in testa al modulo: report tira dentro pandas e
+        # openpyxl, che all'avvio dell'applicazione non servono.
+        from diffdb.report import write_excel, write_sql
+
+        try:
+            if self.formato == EXPORT_EXCEL:
+                self.progress.emit("Scrittura del report Excel...")
+                scritti = [write_excel(self.diff, self.cartella)]
+            else:
+                self.progress.emit("Generazione degli script SQL...")
+                scritti = list(write_sql(self.diff, self.cartella, totali=self.totali))
+        except Exception as exc:   # disco pieno, permessi, file aperto in Excel
+            logger.exception("Export fallito")
+            self.failed.emit(sanitize(str(exc)))
+            return
+        self.finished.emit(scritti)
+
+
 class TestConnectionWorker(QObject):
     """Prova una connessione senza bloccare la finestra.
 

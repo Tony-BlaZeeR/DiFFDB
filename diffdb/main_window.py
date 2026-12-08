@@ -13,7 +13,7 @@ from diffdb.filters_dialog import modifica_filtri as _chiedi_filtri
 from diffdb.home_tab import HomeTab
 from diffdb.paths import config_dir, resource_path
 from diffdb.qt import Qt, QtCore, QtGui, QtWidgets, bind_children, load_ui
-from diffdb.report import slug, write_excel, write_sql
+from diffdb.report import slug
 from diffdb.results_tab import ResultsTab
 from diffdb.rules import (
     NESSUNA,
@@ -27,7 +27,14 @@ from diffdb.rules import (
 from diffdb.snapshot_io import SnapshotFile
 from diffdb.urls import mask_password, password_letterale, sanitize
 from diffdb.widgets import Riquadro, WordmarkGradiente, logo_pixmap
-from diffdb.worker import CompareWorker, SnapshotWorker, UpdateCheckWorker
+from diffdb.worker import (
+    EXPORT_EXCEL,
+    EXPORT_SQL,
+    CompareWorker,
+    ExportWorker,
+    SnapshotWorker,
+    UpdateCheckWorker,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +120,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self._proporzioni_conn = None
         self._upd_thread = None
         self._upd_worker = None
+        # L'export ha un thread suo: condividerlo con il confronto
+        # vorrebbe dire non poter esportare mentre si confronta.
+        self._exp_thread = None
+        self._exp_worker = None
+        self._exp_titolo = ""
         self.output_dir = preferences.cartella_output(str(config_dir()))
         self.regole = _carica_regole()
 
@@ -747,6 +759,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.toggle_maximized()
 
     def closeEvent(self, event):
+        # Una scrittura in corso si aspetta: distruggere il QThread mentre
+        # gira fa cadere l'applicazione, e il file resterebbe a meta'.
+        if self._exp_thread is not None:
+            self._exp_thread.quit()
+            self._exp_thread.wait()
+
         # Il cursore sovrapposto e' globale: lasciandolo impostato, la freccia
         # di ridimensionamento resterebbe anche sulle altre finestre.
         self._aggiorna_cursore_bordo(Qt.Edge(0))
@@ -1147,44 +1165,63 @@ class MainWindow(QtWidgets.QMainWindow):
             self, self.tr("Dove salvare i file"), self.output_dir)
 
     def export_excel(self, diff):
-        output_dir = self._ask_output_dir()
-        if not output_dir:
-            return
-        self.output_dir = output_dir
-        preferences.imposta_cartella_output(output_dir)
-        try:
-            path = write_excel(diff, output_dir)
-        except Exception as exc:
-            logger.exception("Scrittura Excel fallita")
-            QtWidgets.QMessageBox.critical(
-                self, self.tr("Errore"),
-                self.tr("Impossibile scrivere il file: {0}").format(exc))
-            return
-        QtWidgets.QMessageBox.information(
-            self, self.tr("Excel esportato"), self.tr("Salvato in:\n{0}").format(path))
+        self._esporta(diff, EXPORT_EXCEL, self.tr("Excel esportato"))
 
     def export_sql(self, diff, totali=None):
+        self._esporta(diff, EXPORT_SQL, self.tr("SQL esportato"), totali=totali)
+
+    def _esporta(self, diff, formato: str, titolo: str, totali=None):
+        """Scrive i file su un thread a parte: la finestra resta viva.
+
+        Su un confronto grande la scrittura impiega secondi - pandas e
+        openpyxl per l'Excel, la generazione del DDL per gli script - e prima
+        li passava tutti con la finestra bloccata, senza un segno di vita.
+        """
+        if self._exp_thread is not None:
+            return   # una scrittura per volta
         output_dir = self._ask_output_dir()
         if not output_dir:
             return
         self.output_dir = output_dir
         preferences.imposta_cartella_output(output_dir)
-        try:
-            written = write_sql(diff, output_dir, totali=totali)
-        except Exception as exc:
-            logger.exception("Scrittura SQL fallita")
-            QtWidgets.QMessageBox.critical(
-                self, self.tr("Errore"),
-                self.tr("Impossibile scrivere i file: {0}").format(exc))
-            return
-        if not written:
+
+        self._exp_titolo = titolo
+        worker = ExportWorker(diff, output_dir, formato, totali=totali)
+        self._exp_thread = QtCore.QThread(self)
+        self._exp_worker = worker
+        worker.moveToThread(self._exp_thread)
+        self._exp_thread.started.connect(worker.run)
+        worker.progress.connect(
+            lambda testo: self.results_tab.imposta_occupato(True, testo))
+        worker.finished.connect(self._export_finito)
+        worker.failed.connect(self._export_fallito)
+        self.results_tab.imposta_occupato(True, self.tr("Scrittura in corso..."))
+        self._exp_thread.start()
+
+    def _export_finito(self, scritti):
+        self._pulisci_export()
+        if not scritti:
             QtWidgets.QMessageBox.information(
                 self, self.tr("Niente da generare"),
                 self.tr("Le differenze selezionate non producono script (es. solo avvisi)."))
             return
         QtWidgets.QMessageBox.information(
-            self, self.tr("SQL esportato"),
-            self.tr("File generati:\n{0}").format("\n".join(written)))
+            self, self._exp_titolo,
+            self.tr("File generati:\n{0}").format("\n".join(scritti)))
+
+    def _export_fallito(self, messaggio: str):
+        self._pulisci_export()
+        QtWidgets.QMessageBox.critical(
+            self, self.tr("Errore"),
+            self.tr("Impossibile scrivere i file: {0}").format(messaggio))
+
+    def _pulisci_export(self):
+        self.results_tab.imposta_occupato(False)
+        if self._exp_thread is not None:
+            self._exp_thread.quit()
+            self._exp_thread.wait()
+            self._exp_thread = None
+            self._exp_worker = None
 
     def cleanup_thread(self):
         self._set_busy(False)
