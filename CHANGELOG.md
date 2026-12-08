@@ -9,6 +9,59 @@ prodotti in passato ne sono affetti**, invece di doverli sospettare tutti.
 
 ## [Non rilasciato]
 
+## [1.5.1] - 2026-12-08
+
+Nessuna differenza viene letta o scritta in modo diverso: questa versione
+corregge soltanto tempi e blocchi. Sono due ricalcoli dentro un ciclo, trovati
+misurando e non per segnalazione, piu' una selezione che agiva anche su quello
+che il filtro nascondeva.
+
+### Corretto
+
+- **Il confronto di uno schema grande impiegava venti volte il tempo
+  necessario.** `Snapshot.tables` rifiltrava tutto il metadata a ogni accesso,
+  e ogni dato che il confronto chiede di una tabella - colonne, indici, chiave
+  primaria, commenti, chiavi esterne, vincoli - passa da la'. Su 1500 tabelle
+  quel dizionario veniva ricostruito 21.000 volte e il filtro delle regole
+  chiamato 31,5 milioni di volte: 11,7 secondi su 12,3 di confronto. Ora il
+  risultato si tiene da parte finche' il metadata e le regole non cambiano.
+  Misurato su 2000 tabelle da 20 colonne: **8,85 s -> 0,41 s**; su 500 tabelle
+  0,54 s -> 0,07 s. Il tempo cresceva col quadrato delle tabelle, adesso in
+  proporzione. **Vale anche per la riga di comando e per la CI**, non solo per
+  l'interfaccia. **Affetti: dalla 1.3.0 alla 1.5.0.**
+- **"Seleziona tutto" e "Deseleziona" congelavano la finestra.** Ogni riga
+  cambiata faceva ricontare da capo tutte le righe dell'albero, per aggiornare
+  il numero sul pulsante di export: spuntare una sezione da 5.000 differenze
+  costava **19,4 secondi** di finestra bloccata, e su 20.000 differenze circa
+  cinque minuti. Ora il conteggio si rifa' una volta per raffica di
+  cambiamenti: **0,03 s su 5.000 righe, 0,08 s su 20.000**. La stessa cosa
+  valeva cliccando la casella di una sezione, non solo i due pulsanti.
+  **Affetti: dalla 1.3.0 alla 1.5.0.**
+- **Con un filtro attivo, "Seleziona tutto" spuntava anche le righe
+  nascoste.** Filtravi a dodici righe, premevi il pulsante e lo script usciva
+  con decine di migliaia di oggetti che non avevi mai visto; il contatore sul
+  pulsante li contava tutti, quindi non c'era modo di accorgersene prima di
+  aprire il file. Ora il filtro e' il sottoinsieme su cui si lavora: la
+  selezione in blocco e l'export riguardano le righe visibili, e accanto al
+  filtro c'e' scritto quante righe sta mostrando su quante.
+- **La scrittura del report Excel e degli script SQL bloccava la finestra.**
+  Su un confronto grande sono secondi, passati senza un segno di vita e senza
+  sapere se stesse lavorando o si fosse piantata. Ora la scrittura sta su un
+  thread suo, come il confronto: i pulsanti si spengono, una riga dice cosa
+  sta facendo, e un errore di scrittura (file aperto in Excel, disco pieno,
+  permessi) arriva come messaggio invece di restare appeso.
+- Tre dettagli dello stesso giro: il filtro aspetta la fine della digitazione
+  quando le righe sono piu' di 2.000 (sotto resta immediato, perche' aspettare
+  sarebbe solo lentezza percepita); l'albero non misura piu' l'altezza di ogni
+  riga per sapere quanto e' alta la prima; i colori del tema si prendono una
+  volta per riempimento invece di costruirne tre per riga.
+
+### Cambiato
+
+- Le righe che il filtro nasconde non vengono piu' esportate ne' accettate,
+  anche se erano spuntate prima di filtrare: quello che si esporta e' quello
+  che si vede. Togliendo il filtro tornano spuntate come erano.
+
 ## [1.5.0] - 2026-11-20
 
 ### Corretto
