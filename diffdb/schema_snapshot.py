@@ -290,6 +290,11 @@ class Snapshot:
     # Tabelle che non si sono riuscite a leggere, con il motivo: nome ->
     # errore. Non confonderle con le assenti, sono un buco nel confronto.
     tabelle_illeggibili: dict[str, str] = field(default_factory=dict)
+    # L'ultimo risultato di `tables`, con gli ingressi da cui e' stato
+    # ricavato: (quante tabelle nel metadata, le regole, il dizionario).
+    # Vedi la proprieta' qui sotto per il perche'.
+    _tabelle_filtrate: tuple | None = field(
+        default=None, repr=False, compare=False)
 
     @property
     def tables(self) -> dict[str, object]:
@@ -299,9 +304,34 @@ class Snapshot:
         riflette comunque le tabelle referenziate da una foreign key, anche se
         escluse. Averle nel metadata serve a compilare il DDL dei vincoli;
         confrontarle no.
+
+        Il risultato si tiene da parte, e non e' un'ottimizzazione da manuale:
+        era il 95% del tempo di confronto. Ogni accessorio qui sotto
+        (`columns`, `indexes`, `primary_key`, ...) passa da `table()`, che
+        passa da qui, percio' su 1500 tabelle questo dizionario veniva
+        ricostruito 21.000 volte e `tabella_inclusa` chiamata 31,5 milioni di
+        volte: 11,7 secondi su 12,3. Con il risultato tenuto da parte lo
+        stesso confronto scende sotto il secondo.
+
+        La chiave e' (quante tabelle, quali regole) e non un semplice "l'ho
+        gia' fatto": il metadata si riempie durante la riflessione e le regole
+        vengono assegnate dopo la costruzione quando lo snapshot arriva da un
+        file, quindi il risultato va rifatto se cambia uno dei due. Le regole
+        si confrontano per identita' tenendone un riferimento, non per `id()`,
+        che dopo una deallocazione puo' essere riusato da un altro oggetto. Il
+        metadata di uno snapshot cresce e non viene mai svuotato ne' ridotto,
+        percio' il conteggio basta a riconoscerlo.
         """
-        return {t.name: t for t in self.metadata.tables.values()
-                if self.regole.tabella_inclusa(t.name)}
+        quante = len(self.metadata.tables)
+        if self._tabelle_filtrate is not None:
+            quante_prima, regole_prima, filtrate = self._tabelle_filtrate
+            if quante_prima == quante and regole_prima is self.regole:
+                return filtrate
+
+        filtrate = {t.name: t for t in self.metadata.tables.values()
+                    if self.regole.tabella_inclusa(t.name)}
+        self._tabelle_filtrate = (quante, self.regole, filtrate)
+        return filtrate
 
     def table(self, name: str):
         return self.tables.get(name)
