@@ -189,3 +189,86 @@ def test_le_righe_costruite_in_massa_sono_corrette_come_prima(app):
     assert riga.data(0, DIFF_ROLE).name == "tabella_0"
 
     assert len(tab.checked_differences()) == 50
+
+
+# --- il filtro e' il sottoinsieme su cui si lavora ------------------------
+
+
+def _con_filtro(app, n, testo):
+    """Un albero con n righe e un filtro attivo. Restituisce (tab, visibili)."""
+    tab = _tab(app)
+    tab.show_result(_diff_con_n_differenze(n))
+    tab._apply_filter(testo)
+    root = tab.tree.invisibleRootItem()
+    visibili = [root.child(i).child(j)
+                for i in range(root.childCount())
+                for j in range(root.child(i).childCount())
+                if not root.child(i).child(j).isHidden()]
+    return tab, visibili
+
+
+def test_seleziona_tutto_non_spunta_le_righe_nascoste(app):
+    """Il guasto: filtri a poche righe, premi Seleziona tutto, e l'export si
+    porta via tutto il confronto. Chi guarda lo schermo non ha modo di
+    sospettarlo, e si ritrova uno script per migliaia di oggetti."""
+    tab, visibili = _con_filtro(app, 200, "tabella_7.")
+    assert 0 < len(visibili) < 200          # il filtro tiene davvero poche righe
+
+    tab._set_all_checked(False)
+    tab._set_all_checked(True)
+
+    scelte = tab.checked_differences()
+    assert len(scelte) == len(visibili)
+    nomi_visibili = {v.text(0) for v in visibili}
+    assert {f"{d.name}.{d.column}" for d in scelte} == nomi_visibili
+
+
+def test_checked_differences_ignora_le_righe_nascoste(app):
+    """Quello che si esporta e' quello che si vede: le righe nascoste dal
+    filtro restano spuntate, ma non partono."""
+    tab, visibili = _con_filtro(app, 200, "tabella_7.")
+    assert len(tab.checked_differences()) == len(visibili)
+
+    tab._apply_filter("")                  # filtro via: tornano tutte
+    assert len(tab.checked_differences()) == 200
+
+
+def test_il_contatore_dice_quante_righe_sta_mostrando(app):
+    tab, visibili = _con_filtro(app, 200, "tabella_7.")
+    testo = tab.visibili_label.text()
+    assert str(len(visibili)) in testo and "200" in testo
+
+    tab._apply_filter("")
+    assert tab.visibili_label.text() == ""   # niente filtro, niente contatore
+
+
+def test_su_molte_righe_il_filtro_aspetta_la_fine_della_digitazione(app):
+    """Sopra la soglia il filtro e' differito: a 20.000 righe ogni tasto
+    costa 60 ms, e digitando svelto la finestra inciampa."""
+    import time
+
+    from diffdb.results_tab import SOGLIA_FILTRO_DIFFERITO
+
+    tab = _tab(app)
+    tab.show_result(_diff_con_n_differenze(SOGLIA_FILTRO_DIFFERITO + 1000))
+
+    tab.filter_input.setText("tabella_7.")
+    prima_foglia = tab.tree.invisibleRootItem().child(0).child(0)
+    assert tab._filtro_differito.isActive()
+    assert not prima_foglia.isHidden()       # ancora niente, si sta digitando
+
+    scaduto = time.monotonic() + 3.0
+    while prima_foglia.isHidden() is False and time.monotonic() < scaduto:
+        app.processEvents()
+    assert prima_foglia.isHidden()           # a digitazione finita, filtra
+
+
+def test_sotto_la_soglia_il_filtro_e_immediato(app):
+    """Su poche righe aspettare sarebbe solo lentezza percepita."""
+    tab = _tab(app)
+    tab.show_result(_diff_con_n_differenze(50))
+
+    tab.filter_input.setText("tabella_7.")
+    prima_foglia = tab.tree.invisibleRootItem().child(0).child(0)
+    assert prima_foglia.isHidden()
+    assert not tab._filtro_differito.isActive()

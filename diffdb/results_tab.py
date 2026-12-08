@@ -35,6 +35,15 @@ COL_DETTAGLIO = 5
 # Con quale nome si salvano le larghezze di questo albero.
 NOME_COLONNE = "risultati"
 
+# Oltre questo numero di righe il filtro aspetta che si smetta di digitare
+# invece di rifare la scansione a ogni tasto. Sotto, la scansione costa
+# meno dell'attesa e conviene rispondere subito: su 20.000 righe un tasto
+# costa 60 ms (digitando svelto si accumulano), su 1.000 ne costa 3.
+SOGLIA_FILTRO_DIFFERITO = 2000
+
+# Quanto si aspetta prima di filtrare, sopra quella soglia.
+ATTESA_FILTRO_MS = 150
+
 # Sotto questa larghezza una colonna non si legge piu': quando le proporzioni
 # porterebbero sotto, si tiene il minimo e si lascia comparire la barra di
 # scorrimento orizzontale. Meglio scorrere che avere colonne illeggibili.
@@ -61,7 +70,23 @@ class ResultsTab(QtWidgets.QWidget):
         self._colonne_sistemate = False
         self._sto_sistemando = False
         self._proporzioni = None
+        self._righe_totali = 0
+        # I colori del tema, presi una volta per riempimento: prima
+        # theme.colori_diff() costruiva tre QColor per ogni riga.
+        self._colori = None
         self._build_ui()
+
+        # Il conteggio dei selezionati si rifa' una volta per raffica di
+        # cambiamenti, non una volta per riga: vedi _on_item_changed.
+        self._conteggio_differito = QtCore.QTimer(self)
+        self._conteggio_differito.setSingleShot(True)
+        self._conteggio_differito.setInterval(0)
+        self._conteggio_differito.timeout.connect(self._update_sql_button_text)
+
+        self._filtro_differito = QtCore.QTimer(self)
+        self._filtro_differito.setSingleShot(True)
+        self._filtro_differito.setInterval(ATTESA_FILTRO_MS)
+        self._filtro_differito.timeout.connect(self._apply_filter)
 
     # --- costruzione UI ---------------------------------------------------
 
@@ -120,8 +145,14 @@ class ResultsTab(QtWidgets.QWidget):
         top = QtWidgets.QHBoxLayout()
         self.filter_input = QtWidgets.QLineEdit()
         self.filter_input.setPlaceholderText(self.tr("Filtra per nome oggetto o colonna..."))
-        self.filter_input.textChanged.connect(self._apply_filter)
+        self.filter_input.textChanged.connect(self._filtro_cambiato)
         top.addWidget(self.filter_input)
+
+        # Quante righe sta guardando: con un filtro attivo, i pulsanti di
+        # selezione e l'export lavorano su queste, non su tutte.
+        self.visibili_label = QtWidgets.QLabel("")
+        self.visibili_label.setProperty("ruolo", "didascalia")
+        top.addWidget(self.visibili_label)
 
         self.select_all_button = QtWidgets.QPushButton(self.tr("Seleziona tutto"))
         self.select_all_button.clicked.connect(lambda: self._set_all_checked(True))
@@ -133,6 +164,9 @@ class ResultsTab(QtWidgets.QWidget):
 
         self.tree = QtWidgets.QTreeWidget()
         self.tree.setTextElideMode(Qt.TextElideMode.ElideRight)
+        # Senza questo Qt misura l'altezza di ogni riga per sapere quanto e'
+        # alta la prima: con decine di migliaia di righe le misura tutte.
+        self.tree.setUniformRowHeights(True)
         self.tree.setColumnCount(6)
         intestazioni = {
             COL_OGGETTO: self.tr("Oggetto"),
@@ -157,6 +191,9 @@ class ResultsTab(QtWidgets.QWidget):
             "mostrate nei prossimi confronti, finche' non cambiano."))
         self.accept_button.clicked.connect(self._accept)
         bottom.addWidget(self.accept_button)
+        self.stato_label = QtWidgets.QLabel("")
+        self.stato_label.setProperty("ruolo", "didascalia")
+        bottom.addWidget(self.stato_label)
         bottom.addStretch()
         self.export_excel_button = QtWidgets.QPushButton(self.tr("Esporta Excel (tutto)"))
         self.export_excel_button.clicked.connect(self._export_excel)
@@ -277,6 +314,9 @@ class ResultsTab(QtWidgets.QWidget):
         self.tree.clear()
 
         self._aggiorna_riepilogo(diff)
+        self._righe_totali = len(diff.all)
+        # Una volta per riempimento, non una per riga.
+        self._colori = theme.colori_diff()
 
         for section, diffs in diff.sections.items():
             if not diffs:
@@ -298,6 +338,7 @@ class ResultsTab(QtWidgets.QWidget):
 
         self._sistema_colonne()
         self._set_buttons_enabled(not diff.is_empty)
+        self._aggiorna_visibili(self._righe_totali)
 
     def _sistema_colonne(self) -> None:
         """Larghezze delle colonne: quelle scelte dall'utente, se ci sono.
@@ -507,7 +548,7 @@ class ResultsTab(QtWidgets.QWidget):
         return item
 
     def _color_for(self, d) -> QtGui.QColor:
-        colori = theme.colori_diff()
+        colori = self._colori or theme.colori_diff()
         return {SIMBOLO_MANCA_NEL_PRIMO: colori["manca_primo"],
                 SIMBOLO_MANCA_NEL_SECONDO: colori["solo_qui"]}.get(
                     self._simbolo(d), colori["diverso"])
@@ -516,6 +557,7 @@ class ResultsTab(QtWidgets.QWidget):
         """Ricolora le righe gia' presenti quando si cambia tema a caldo."""
         if self._diff is None:
             return
+        self._colori = theme.colori_diff()
         root = self.tree.invisibleRootItem()
         for i in range(root.childCount()):
             sezione = root.child(i)
@@ -544,18 +586,77 @@ class ResultsTab(QtWidgets.QWidget):
     # --- interazione ------------------------------------------------------
 
     def _on_item_changed(self, item, column):
-        # Il conteggio dei selezionati aggiorna il testo del pulsante SQL.
-        self._update_sql_button_text()
+        """Il conteggio dei selezionati aggiorna il testo del pulsante SQL.
+
+        Non si conta qui: contare vuol dire ripercorrere tutto l'albero, e
+        questo segnale arriva *una volta per riga cambiata*. Spuntare una
+        sezione da 5.000 righe faceva quindi 5.000 scansioni da 5.000 righe:
+        19 secondi di finestra congelata, 5 minuti su 20.000 righe. Con un
+        timer da zero millisecondi le richieste di una stessa raffica si
+        fondono in una, che parte quando il ciclo degli eventi riprende: lo
+        stesso caso scende a pochi centesimi di secondo.
+
+        Chi ha bisogno del numero esatto *subito* non legge l'etichetta:
+        chiama checked_differences(), che conta per davvero (vedi _export_sql).
+        """
+        if not self._conteggio_differito.isActive():
+            # start() su un timer gia' attivo lo ferma e lo riavvia: in una
+            # raffica da centomila righe quel lavoro inutile si vede.
+            self._conteggio_differito.start()
 
     def _set_all_checked(self, checked: bool):
+        """Spunta o libera le righe *visibili*.
+
+        Con un filtro attivo prima spuntava anche le righe nascoste, e
+        l'export ne portava via decine di migliaia quando sullo schermo ce
+        n'erano dodici: il filtro e' il sottoinsieme su cui si sta
+        lavorando, non una lente che lascia agire su tutto il resto.
+        """
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         root = self.tree.invisibleRootItem()
-        for i in range(root.childCount()):
-            root.child(i).setCheckState(0, state)
+        # Zittito l'albero: qui sappiamo gia' che il conteggio va rifatto, e
+        # lasciar passare un segnale per riga vuol dire centomila chiamate in
+        # Python per niente (misurato su 100.000 righe: 5,5 s contro 1,2 s,
+        # che e' quanto ci mette Qt a propagare le spunte da sola).
+        self.tree.blockSignals(True)
+        try:
+            self._spunta_visibili(root, state)
+        finally:
+            self.tree.blockSignals(False)
+        self._update_sql_button_text()
 
-    def _apply_filter(self, text: str):
-        needle = text.strip().lower()
+    def _spunta_visibili(self, root, state) -> None:
+        for i in range(root.childCount()):
+            sezione = root.child(i)
+            if sezione.isHidden():
+                continue
+            visibili = [sezione.child(j) for j in range(sezione.childCount())
+                        if not sezione.child(j).isHidden()]
+            if len(visibili) == sezione.childCount():
+                # Nessun filtro su questa sezione: una chiamata sola, e'
+                # Qt a propagarla ai figli (molto piu' rapido dal C++).
+                sezione.setCheckState(0, state)
+                continue
+            for figlio in visibili:
+                figlio.setCheckState(0, state)
+
+    def _filtro_cambiato(self, _testo=None):
+        """Filtra subito se l'albero e' piccolo, altrimenti a digitazione finita.
+
+        Su poche righe la scansione e' impercettibile e aspettare sarebbe
+        solo lentezza percepita; su molte, filtrare a ogni tasto fa
+        inciampare la digitazione.
+        """
+        if self._righe_totali <= SOGLIA_FILTRO_DIFFERITO:
+            self._filtro_differito.stop()
+            self._apply_filter()
+        else:
+            self._filtro_differito.start()
+
+    def _apply_filter(self, text: str | None = None):
+        needle = (self.filter_input.text() if text is None else text).strip().lower()
         root = self.tree.invisibleRootItem()
+        visibili = 0
         for i in range(root.childCount()):
             section = root.child(i)
             visible_children = 0
@@ -566,15 +667,39 @@ class ResultsTab(QtWidgets.QWidget):
                 child.setHidden(bool(needle) and not match)
                 visible_children += 0 if child.isHidden() else 1
             section.setHidden(bool(needle) and visible_children == 0)
+            visibili += visible_children
+        self._aggiorna_visibili(visibili)
+        self._update_sql_button_text()
+
+    def _aggiorna_visibili(self, visibili: int) -> None:
+        """Dice quante righe il filtro sta mostrando, e quante ce ne sono.
+
+        Senza questo, un filtro attivo non si vedeva da nessuna parte se non
+        guardando l'albero: il numero sul pulsante di export sembrava
+        riferirsi a tutto il confronto.
+        """
+        if visibili >= self._righe_totali:
+            self.visibili_label.setText("")
+            return
+        self.visibili_label.setText(
+            self.tr("{0} di {1} mostrate").format(visibili, self._righe_totali))
 
     def checked_differences(self) -> list:
-        """Le Difference con la spunta attiva."""
+        """Le Difference spuntate e visibili.
+
+        Le righe che il filtro nasconde non contano: quello che si esporta
+        deve essere quello che si vede. Vedi _set_all_checked.
+        """
         result = []
         root = self.tree.invisibleRootItem()
         for i in range(root.childCount()):
             section = root.child(i)
+            if section.isHidden():
+                continue
             for j in range(section.childCount()):
                 child = section.child(j)
+                if child.isHidden():
+                    continue
                 if child.checkState(0) == Qt.CheckState.Checked:
                     diff = child.data(0, DIFF_ROLE)
                     if diff is not None:
@@ -609,6 +734,19 @@ class ResultsTab(QtWidgets.QWidget):
             self._on_export_sql(self._diff.subset(selected), len(self._diff.all))
 
     # --- utilita' ---------------------------------------------------------
+
+    def imposta_occupato(self, occupato: bool, messaggio: str = "") -> None:
+        """Mentre si scrive un file: pulsanti spenti e una riga che lo dice.
+
+        Serve perche' la scrittura e' passata su un thread a parte: la
+        finestra resta viva, e senza questo niente direbbe che sta lavorando
+        ne' impedirebbe di lanciare un secondo export sopra il primo.
+        """
+        if occupato:
+            self._set_buttons_enabled(False)
+        else:
+            self._set_buttons_enabled(self._diff is not None and not self._diff.is_empty)
+        self.stato_label.setText(messaggio)
 
     def _set_buttons_enabled(self, enabled: bool):
         self.export_excel_button.setEnabled(enabled)
