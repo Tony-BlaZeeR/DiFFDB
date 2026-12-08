@@ -1180,28 +1180,28 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation>Function</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="684"/>
+        <location filename="../results_tab.py" line="685"/>
         <source>{0} di {1} mostrate</source>
         <translation>{0} of {1} shown</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="714"/>
+        <location filename="../results_tab.py" line="715"/>
         <source>Niente da accettare</source>
         <translation>Nothing to accept</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="728"/>
+        <location filename="../results_tab.py" line="729"/>
         <source>Niente da esportare</source>
         <translation>Nothing to export</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="715"/>
-        <location filename="../results_tab.py" line="729"/>
+        <location filename="../results_tab.py" line="716"/>
+        <location filename="../results_tab.py" line="730"/>
         <source>Spunta almeno una differenza.</source>
         <translation>Tick at least one difference.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="760"/>
+        <location filename="../results_tab.py" line="761"/>
         <source>Esporta SQL ({0} selezionati)</source>
         <translation>Export SQL ({0} selected)</translation>
     </message>
