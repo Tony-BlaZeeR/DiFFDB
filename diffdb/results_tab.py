@@ -204,7 +204,8 @@ class ResultsTab(QtWidgets.QWidget):
         # farla se non leggendo le frecce una per una.
         self.bottoni_direzione = {}
         for simbolo in DIREZIONI:
-            bottone = _bottone_compatto(simbolo, self.tr("Mostra solo questo verso"), None)
+            bottone = _bottone_compatto(
+                simbolo, self._spiegazioni_direzione()[simbolo], None)
             bottone.setCheckable(True)
             bottone.setProperty("ruolo", "direzione")
             bottone.toggled.connect(self._filtro_cambiato)
@@ -398,13 +399,40 @@ class ResultsTab(QtWidgets.QWidget):
         layout.addLayout(colonna, 1)
         return riquadro
 
+    def _spiegazioni_direzione(self, e1=None, e2=None):
+        """Cosa filtra ciascun interruttore del verso, detto per esteso.
+
+        "Mostra solo questo verso" non diceva ne' quale verso ne' che cosa
+        fosse un verso: chi passava sopra l'interruttore restava con la
+        domanda di prima. Finche' non si sa come si chiamano i due ambienti
+        si dice "il primo" e "il secondo", dopo si usano i loro nomi, che
+        e' l'unica forma che risponde davvero alla domanda."""
+        return {
+            SIMBOLO_MANCA_NEL_PRIMO: (
+                self.tr("Mostra solo quello che manca in {0}").format(e1) if e1
+                else self.tr("Mostra solo quello che manca nel primo ambiente")),
+            SIMBOLO_MANCA_NEL_SECONDO: (
+                self.tr("Mostra solo quello che manca in {0}").format(e2) if e2
+                else self.tr("Mostra solo quello che manca nel secondo ambiente")),
+            SIMBOLO_DIVERSO: self.tr(
+                "Mostra solo quello che c'e' in entrambi ma e' diverso"),
+        }
+
     def _aggiorna_legenda(self, diff):
         """Cosa vogliono dire simboli e colori. Prima non lo diceva niente:
         la spiegazione esisteva solo in un commento nel codice."""
+        e1, e2 = diff.snapshot1.env_name, diff.snapshot2.env_name
+        # I suggerimenti degli interruttori si aggiornano anche quando non
+        # c'e' nessuna differenza: altrimenti resterebbero quelli del
+        # confronto precedente, con i nomi degli ambienti sbagliati.
+        spiegazioni = self._spiegazioni_direzione(e1, e2)
+        for simbolo, bottone in self.bottoni_direzione.items():
+            bottone.setToolTip(spiegazioni[simbolo])
+            bottone.setAccessibleName(spiegazioni[simbolo])
+
         if diff.is_empty:
             self.legend_label.setText("")
             return
-        e1, e2 = diff.snapshot1.env_name, diff.snapshot2.env_name
         testi = {
             SIMBOLO_MANCA_NEL_PRIMO: self.tr("{0} manca in {1}").format(
                 SIMBOLO_MANCA_NEL_PRIMO, e1),
@@ -414,13 +442,6 @@ class ResultsTab(QtWidgets.QWidget):
                 SIMBOLO_DIVERSO),
         }
         self.legend_label.setText("    ".join(testi.values()))
-        # Gli interruttori del verso portano la stessa spiegazione: il
-        # simbolo da solo non dice in quale dei due ambienti manca.
-        for simbolo, bottone in self.bottoni_direzione.items():
-            spiegazione = self.tr("Mostra solo: {0}").format(
-                testi[simbolo].removeprefix(f"{simbolo} "))
-            bottone.setToolTip(spiegazione)
-            bottone.setAccessibleName(spiegazione)
 
     def _aggiorna_riepilogo(self, diff):
         e1, e2 = diff.snapshot1.env_name, diff.snapshot2.env_name
@@ -457,6 +478,10 @@ class ResultsTab(QtWidgets.QWidget):
             self._stack.setCurrentIndex(1)
             self.modello.imposta_risultato(None)
             self._set_buttons_enabled(False)
+            # Anche qui: i suggerimenti degli interruttori nominano i due
+            # ambienti, e restare con quelli del confronto prima vorrebbe
+            # dire promettere di filtrare un ambiente che non c'entra.
+            self._aggiorna_legenda(diff)
             return
 
         self._stack.setCurrentIndex(0)

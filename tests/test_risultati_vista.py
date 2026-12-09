@@ -277,3 +277,40 @@ def test_salire_dentro_un_gruppo_entra_dall_ultima_riga(app):
 
     corrente = tab.modello.nodo(tab.tree.currentIndex())
     assert corrente is secondo_gruppo.figli_visibili[-1]
+
+
+# --- suggerimenti degli interruttori del verso ----------------------------
+
+def test_l_interruttore_del_verso_dice_in_quale_ambiente_manca(app):
+    """Il suggerimento diceva "Mostra solo questo verso": chi ci passava
+    sopra non sapeva ne' quale verso ne' che cosa fosse un verso."""
+    tab = _tab(_diff(per_tabella=2, tabelle=1))
+
+    suggerimento = tab.bottoni_direzione[SIMBOLO_MANCA_NEL_SECONDO].toolTip()
+
+    assert "PROD" in suggerimento, suggerimento
+    assert "questo verso" not in suggerimento
+
+
+def test_senza_confronto_il_suggerimento_parla_del_primo_e_del_secondo(app):
+    """La scheda esiste anche prima di un confronto: i nomi degli ambienti
+    non ci sono ancora, ma la frase deve restare comprensibile."""
+    tab = ResultsTab()
+
+    for bottone in tab.bottoni_direzione.values():
+        assert bottone.toolTip().startswith("Mostra solo quello che")
+        assert "questo verso" not in bottone.toolTip()
+
+
+def test_un_confronto_senza_differenze_aggiorna_i_suggerimenti(app):
+    """Altrimenti resterebbero i nomi del confronto precedente, e
+    l'interruttore prometterebbe di filtrare un ambiente che non c'entra."""
+    tab = _tab(_diff(per_tabella=2, tabelle=1))
+    vuoto = DiffResult(snapshot1=Snapshot("SVIL", "postgresql"),
+                       snapshot2=Snapshot("COLL", "postgresql"))
+    assert vuoto.is_empty
+
+    tab.show_result(vuoto)
+
+    suggerimento = tab.bottoni_direzione[SIMBOLO_MANCA_NEL_SECONDO].toolTip()
+    assert "COLL" in suggerimento and "PROD" not in suggerimento, suggerimento

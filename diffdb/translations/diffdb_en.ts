@@ -973,7 +973,7 @@ They will no longer show in the next comparisons, until they change. The choice 
 <context>
     <name>ResultsTab</name>
     <message>
-        <location filename="../results_tab.py" line="383"/>
+        <location filename="../results_tab.py" line="384"/>
         <source>Nessun confronto ancora eseguito.</source>
         <translation>No comparison run yet.</translation>
     </message>
@@ -993,27 +993,22 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation>Show one object type only</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="207"/>
-        <source>Mostra solo questo verso</source>
-        <translation>Show only this direction</translation>
-    </message>
-    <message>
-        <location filename="../results_tab.py" line="217"/>
+        <location filename="../results_tab.py" line="218"/>
         <source>Apri tutti i gruppi</source>
         <translation>Expand all groups</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="219"/>
+        <location filename="../results_tab.py" line="220"/>
         <source>Chiudi tutti i gruppi</source>
         <translation>Collapse all groups</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="225"/>
+        <location filename="../results_tab.py" line="226"/>
         <source>Seleziona tutto</source>
         <translation>Select all</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="227"/>
+        <location filename="../results_tab.py" line="228"/>
         <source>Deseleziona</source>
         <translation>Clear selection</translation>
     </message>
@@ -1043,79 +1038,95 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation>Missing in</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="287"/>
+        <location filename="../results_tab.py" line="288"/>
         <location filename="../results_model.py" line="347"/>
         <source>Dettaglio</source>
         <translation>Detail</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="312"/>
+        <location filename="../results_tab.py" line="313"/>
         <source>Accetta selezionate</source>
         <translation>Accept selected</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="315"/>
+        <location filename="../results_tab.py" line="316"/>
         <source>Segna le differenze spuntate come note e volute: non verranno piu&apos; mostrate nei prossimi confronti, finche&apos; non cambiano.</source>
         <translation>Mark the ticked differences as known and wanted: they will no longer show in the next comparisons, until they change.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="330"/>
+        <location filename="../results_tab.py" line="331"/>
         <source>Esporta Excel (tutto)</source>
         <translation>Export Excel (all)</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="332"/>
+        <location filename="../results_tab.py" line="333"/>
         <source>Esporta SQL (selezionati)</source>
         <translation>Export SQL (selected)</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="346"/>
+        <location filename="../results_tab.py" line="347"/>
         <source>Vai al filtro</source>
         <translation>Go to the filter</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="354"/>
+        <location filename="../results_tab.py" line="355"/>
         <source>Differenza successiva</source>
         <translation>Next difference</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="356"/>
+        <location filename="../results_tab.py" line="357"/>
         <source>Differenza precedente</source>
         <translation>Previous difference</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="370"/>
+        <location filename="../results_tab.py" line="371"/>
         <source>Riepilogo</source>
         <translation>Summary</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="409"/>
-        <location filename="../results_tab.py" line="411"/>
+        <location filename="../results_tab.py" line="412"/>
+        <location filename="../results_tab.py" line="415"/>
+        <source>Mostra solo quello che manca in {0}</source>
+        <translation>Show only what is missing in {0}</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="413"/>
+        <source>Mostra solo quello che manca nel primo ambiente</source>
+        <translation>Show only what is missing in the first environment</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="416"/>
+        <source>Mostra solo quello che manca nel secondo ambiente</source>
+        <translation>Show only what is missing in the second environment</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="418"/>
+        <source>Mostra solo quello che c&apos;e&apos; in entrambi ma e&apos; diverso</source>
+        <translation>Show only what is in both but differs</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="437"/>
+        <location filename="../results_tab.py" line="439"/>
         <source>{0} manca in {1}</source>
         <translation>{0} missing in {1}</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="413"/>
+        <location filename="../results_tab.py" line="441"/>
         <source>{0} presente in entrambi ma diverso</source>
         <translation>{0} present in both but different</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="420"/>
-        <source>Mostra solo: {0}</source>
-        <translation>Show only: {0}</translation>
-    </message>
-    <message>
-        <location filename="../results_tab.py" line="431"/>
+        <location filename="../results_tab.py" line="452"/>
         <source>{0} e {1} hanno la stessa struttura: nessuna differenza.</source>
         <translation>{0} and {1} have the same structure: no differences.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="435"/>
+        <location filename="../results_tab.py" line="456"/>
         <source>{0}  →  {1}. Spunta le voci da includere nello script SQL.</source>
         <translation>{0}  →  {1}. Tick the entries to include in the SQL script.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="456"/>
+        <location filename="../results_tab.py" line="477"/>
         <source>{0} e {1} hanno la stessa struttura: non c&apos;e&apos; niente da allineare.</source>
         <translation>{0} and {1} have the same structure: there is nothing to align.</translation>
     </message>
@@ -1226,54 +1237,54 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation>{0} differences</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="807"/>
+        <location filename="../results_tab.py" line="832"/>
         <source>{0} di {1} mostrate</source>
         <translation>{0} of {1} shown</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="838"/>
+        <location filename="../results_tab.py" line="863"/>
         <source>Niente da accettare</source>
         <translation>Nothing to accept</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="852"/>
+        <location filename="../results_tab.py" line="877"/>
         <source>Niente da esportare</source>
         <translation>Nothing to export</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="839"/>
-        <location filename="../results_tab.py" line="853"/>
+        <location filename="../results_tab.py" line="864"/>
+        <location filename="../results_tab.py" line="878"/>
         <source>Spunta almeno una differenza.</source>
         <translation>Tick at least one difference.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="233"/>
-        <location filename="../results_tab.py" line="352"/>
+        <location filename="../results_tab.py" line="234"/>
+        <location filename="../results_tab.py" line="353"/>
         <source>Mostra il dettaglio della riga selezionata</source>
         <translation>Show the detail of the selected row</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="486"/>
+        <location filename="../results_tab.py" line="511"/>
         <source>Tutti i tipi</source>
         <translation>All types</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="687"/>
+        <location filename="../results_tab.py" line="712"/>
         <source>Scegli una differenza.</source>
         <translation>Pick a difference.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="698"/>
+        <location filename="../results_tab.py" line="723"/>
         <source>Presente in {0}</source>
         <translation>Present in {0}</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="699"/>
+        <location filename="../results_tab.py" line="724"/>
         <source>Manca in {0}</source>
         <translation>Missing in {0}</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="884"/>
+        <location filename="../results_tab.py" line="909"/>
         <source>Esporta SQL ({0} selezionati)</source>
         <translation>Export SQL ({0} selected)</translation>
     </message>
