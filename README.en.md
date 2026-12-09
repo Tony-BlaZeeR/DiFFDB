@@ -553,6 +553,20 @@ vulnerability in a dependency of this project was found (and closed).
 CI also produces an **SBOM** (CycloneDX) as an artifact: corporate security asks for
 it before approving adoption, and generating it afterwards costs much more than now.
 
+### Test databases on your machine (Docker)
+
+The four engines in containers, plus SQLite, with two environments already
+populated and eleven deliberate differences: for trying the app by hand on real
+schemas, and for running the integration tests, which are skipped without a
+database.
+
+```sh
+cd docker && docker compose up -d      # the servers
+python tools/ambienti_prova.py         # the two environments on every reachable dialect
+```
+
+Full instructions, environment variables and fixes in [`docker/README.md`](docker/README.md).
+
 ### Integration tests (on the real engines)
 
 The unit tests run on SQLite: fast, but they say nothing about the other four
@@ -642,6 +656,8 @@ would not know which one to remove.
 | `diffdb/log.py` | File logging, with passwords masked |
 | `diffdb/i18n.py`, `diffdb/preferences.py` | Interface language and preferences |
 | `diffdb/translations/`, `tools/traduzioni.py` | Translation catalogs and their regeneration |
+| `docker/`, `tools/ambienti_prova.py` | Test databases on your machine and the two environments to compare |
+| `tools/schermata_risultati.py` | Regenerates the README screenshot from a real comparison |
 | `diffdb/home_tab.py`, `diffdb/choose_tab.py` | Home screen and environment selection |
 | `diffdb/results_tab.py` | Results tab: summary, tree, filters, detail, selective export |
 | `diffdb/results_model.py` | The tree's data: grouping, filters, sorting, ticks |

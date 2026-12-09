@@ -190,3 +190,7 @@ connessioniadapter
 
 # Esito di `DiFFDB --selftest`: lo rigenera la CI a ogni build.
 selftest-report.txt
+
+# Gli ambienti di prova creati da tools/ambienti_prova.py: database SQLite usa
+# e getta e il connections.json che li punta, con percorsi di questa macchina.
+ambienti_prova/

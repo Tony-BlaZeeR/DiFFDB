@@ -559,6 +559,20 @@ La CI produce anche una **SBOM** (CycloneDX) come artifact: la chiede la
 sicurezza aziendale prima di approvare l'adozione, e generarla dopo costa molto
 piu' che adesso.
 
+### Database di prova in locale (Docker)
+
+I quattro motori in container, piu' SQLite, con due ambienti gia' popolati e
+undici differenze volute: serve sia per provare l'applicazione a mano su
+schemi veri, sia per far girare i test di integrazione, che senza database
+vengono saltati.
+
+```sh
+cd docker && docker compose up -d      # i server
+python tools/ambienti_prova.py         # i due ambienti su ogni dialetto raggiungibile
+```
+
+Istruzioni per esteso, variabili d'ambiente e rimedi in [`docker/README.md`](docker/README.md).
+
 ### Test di integrazione (sui motori veri)
 
 Gli unitari girano su SQLite: veloci, ma non dicono niente sugli altri quattro
@@ -652,6 +666,8 @@ PostgreSQL non saprebbe quale togliere.
 | `diffdb/log.py` | Logging su file, con le password mascherate |
 | `diffdb/i18n.py`, `diffdb/preferences.py` | Lingua dell'interfaccia e preferenze |
 | `diffdb/translations/`, `tools/traduzioni.py` | Cataloghi di traduzione e loro rigenerazione |
+| `docker/`, `tools/ambienti_prova.py` | Database di prova in locale e i due ambienti da confrontare |
+| `tools/schermata_risultati.py` | Rigenera la schermata dei README da un confronto vero |
 | `diffdb/home_tab.py`, `diffdb/choose_tab.py` | Schermata iniziale e scelta degli ambienti |
 | `diffdb/results_tab.py` | Tab dei risultati: riepilogo, albero, filtri, dettaglio, export selettivo |
 | `diffdb/results_model.py` | I dati dell'albero: raggruppamento, filtri, ordinamento, spunte |
