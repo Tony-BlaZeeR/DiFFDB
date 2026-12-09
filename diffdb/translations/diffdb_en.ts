@@ -973,235 +973,318 @@ They will no longer show in the next comparisons, until they change. The choice 
 <context>
     <name>ResultsTab</name>
     <message>
-        <location filename="../results_tab.py" line="245"/>
+        <location filename="../results_tab.py" line="384"/>
         <source>Nessun confronto ancora eseguito.</source>
         <translation>No comparison run yet.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="147"/>
+        <location filename="../results_tab.py" line="186"/>
         <source>Filtra per nome oggetto o colonna...</source>
         <translation>Filter by object or column name...</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="120"/>
+        <location filename="../results_tab.py" line="146"/>
         <source>Nessuna differenza</source>
         <translation>No differences</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="157"/>
+        <location filename="../results_tab.py" line="192"/>
+        <source>Mostra un tipo di oggetto solo</source>
+        <translation>Show one object type only</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="218"/>
+        <source>Apri tutti i gruppi</source>
+        <translation>Expand all groups</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="220"/>
+        <source>Chiudi tutti i gruppi</source>
+        <translation>Collapse all groups</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="226"/>
         <source>Seleziona tutto</source>
         <translation>Select all</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="159"/>
+        <location filename="../results_tab.py" line="228"/>
         <source>Deseleziona</source>
         <translation>Clear selection</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="172"/>
+        <location filename="../results_model.py" line="342"/>
         <source>Oggetto</source>
         <translation>Object</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="173"/>
+        <location filename="../results_model.py" line="343"/>
         <source>Tipo</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="174"/>
+        <location filename="../results_model.py" line="344"/>
         <source>Differenza</source>
         <translation>Difference</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="175"/>
+        <location filename="../results_model.py" line="345"/>
         <source>Presente in</source>
         <translation>Present in</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="176"/>
+        <location filename="../results_model.py" line="346"/>
         <source>Manca in</source>
         <translation>Missing in</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="177"/>
+        <location filename="../results_tab.py" line="288"/>
+        <location filename="../results_model.py" line="347"/>
         <source>Dettaglio</source>
         <translation>Detail</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="188"/>
+        <location filename="../results_tab.py" line="313"/>
         <source>Accetta selezionate</source>
         <translation>Accept selected</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="191"/>
+        <location filename="../results_tab.py" line="316"/>
         <source>Segna le differenze spuntate come note e volute: non verranno piu&apos; mostrate nei prossimi confronti, finche&apos; non cambiano.</source>
         <translation>Mark the ticked differences as known and wanted: they will no longer show in the next comparisons, until they change.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="198"/>
+        <location filename="../results_tab.py" line="331"/>
         <source>Esporta Excel (tutto)</source>
         <translation>Export Excel (all)</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="200"/>
+        <location filename="../results_tab.py" line="333"/>
         <source>Esporta SQL (selezionati)</source>
         <translation>Export SQL (selected)</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="215"/>
+        <location filename="../results_tab.py" line="347"/>
         <source>Vai al filtro</source>
         <translation>Go to the filter</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="232"/>
+        <location filename="../results_tab.py" line="355"/>
+        <source>Differenza successiva</source>
+        <translation>Next difference</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="357"/>
+        <source>Differenza precedente</source>
+        <translation>Previous difference</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="371"/>
         <source>Riepilogo</source>
         <translation>Summary</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="271"/>
-        <location filename="../results_tab.py" line="272"/>
+        <location filename="../results_tab.py" line="412"/>
+        <location filename="../results_tab.py" line="415"/>
+        <source>Mostra solo quello che manca in {0}</source>
+        <translation>Show only what is missing in {0}</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="413"/>
+        <source>Mostra solo quello che manca nel primo ambiente</source>
+        <translation>Show only what is missing in the first environment</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="416"/>
+        <source>Mostra solo quello che manca nel secondo ambiente</source>
+        <translation>Show only what is missing in the second environment</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="418"/>
+        <source>Mostra solo quello che c&apos;e&apos; in entrambi ma e&apos; diverso</source>
+        <translation>Show only what is in both but differs</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="437"/>
+        <location filename="../results_tab.py" line="439"/>
         <source>{0} manca in {1}</source>
         <translation>{0} missing in {1}</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="273"/>
+        <location filename="../results_tab.py" line="441"/>
         <source>{0} presente in entrambi ma diverso</source>
         <translation>{0} present in both but different</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="282"/>
+        <location filename="../results_tab.py" line="452"/>
         <source>{0} e {1} hanno la stessa struttura: nessuna differenza.</source>
         <translation>{0} and {1} have the same structure: no differences.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="286"/>
+        <location filename="../results_tab.py" line="456"/>
         <source>{0}  →  {1}. Spunta le voci da includere nello script SQL.</source>
         <translation>{0}  →  {1}. Tick the entries to include in the SQL script.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="307"/>
+        <location filename="../results_tab.py" line="477"/>
         <source>{0} e {1} hanno la stessa struttura: non c&apos;e&apos; niente da allineare.</source>
         <translation>{0} and {1} have the same structure: there is nothing to align.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="491"/>
+        <location filename="../results_model.py" line="95"/>
         <source>Tabelle e colonne</source>
         <translation>Tables and columns</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="492"/>
+        <location filename="../results_model.py" line="96"/>
         <source>Indici, chiavi e vincoli</source>
         <translation>Indexes, keys and constraints</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="493"/>
+        <location filename="../results_model.py" line="97"/>
         <source>Viste</source>
         <translation>Views</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="494"/>
+        <location filename="../results_model.py" line="98"/>
         <source>Sequenze</source>
         <translation>Sequences</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="495"/>
+        <location filename="../results_model.py" line="99"/>
         <source>Sinonimi</source>
         <translation>Synonyms</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="496"/>
-        <location filename="../results_tab.py" line="522"/>
+        <location filename="../results_model.py" line="100"/>
+        <location filename="../results_model.py" line="125"/>
         <source>Trigger</source>
         <translation>Trigger</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="497"/>
+        <location filename="../results_model.py" line="101"/>
         <source>Procedure e funzioni</source>
         <translation>Procedures and functions</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="512"/>
+        <location filename="../results_model.py" line="115"/>
         <source>Tabella</source>
         <translation>Table</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="513"/>
+        <location filename="../results_model.py" line="116"/>
         <source>Colonna</source>
         <translation>Column</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="514"/>
+        <location filename="../results_model.py" line="117"/>
         <source>Indice</source>
         <translation>Index</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="515"/>
+        <location filename="../results_model.py" line="118"/>
         <source>Chiave primaria</source>
         <translation>Primary key</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="516"/>
+        <location filename="../results_model.py" line="119"/>
         <source>Chiave esterna</source>
         <translation>Foreign key</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="517"/>
+        <location filename="../results_model.py" line="120"/>
         <source>Vincolo di unicita&apos;</source>
         <translation>Unique constraint</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="518"/>
+        <location filename="../results_model.py" line="121"/>
         <source>Vincolo CHECK</source>
         <translation>CHECK constraint</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="519"/>
+        <location filename="../results_model.py" line="122"/>
         <source>Vista</source>
         <translation>View</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="520"/>
+        <location filename="../results_model.py" line="123"/>
         <source>Sequenza</source>
         <translation>Sequence</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="521"/>
+        <location filename="../results_model.py" line="124"/>
         <source>Sinonimo</source>
         <translation>Synonym</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="523"/>
+        <location filename="../results_model.py" line="126"/>
         <source>Procedura</source>
         <translation>Procedure</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="524"/>
+        <location filename="../results_model.py" line="127"/>
         <source>Funzione</source>
         <translation>Function</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="685"/>
+        <location filename="../results_model.py" line="402"/>
+        <source>1 differenza</source>
+        <translation>1 difference</translation>
+    </message>
+    <message>
+        <location filename="../results_model.py" line="403"/>
+        <source>{0} differenze</source>
+        <translation>{0} differences</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="832"/>
         <source>{0} di {1} mostrate</source>
         <translation>{0} of {1} shown</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="715"/>
+        <location filename="../results_tab.py" line="863"/>
         <source>Niente da accettare</source>
         <translation>Nothing to accept</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="729"/>
+        <location filename="../results_tab.py" line="877"/>
         <source>Niente da esportare</source>
         <translation>Nothing to export</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="716"/>
-        <location filename="../results_tab.py" line="730"/>
+        <location filename="../results_tab.py" line="864"/>
+        <location filename="../results_tab.py" line="878"/>
         <source>Spunta almeno una differenza.</source>
         <translation>Tick at least one difference.</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="761"/>
+        <location filename="../results_tab.py" line="234"/>
+        <location filename="../results_tab.py" line="353"/>
+        <source>Mostra il dettaglio della riga selezionata</source>
+        <translation>Show the detail of the selected row</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="511"/>
+        <source>Tutti i tipi</source>
+        <translation>All types</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="712"/>
+        <source>Scegli una differenza.</source>
+        <translation>Pick a difference.</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="723"/>
+        <source>Presente in {0}</source>
+        <translation>Present in {0}</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="724"/>
+        <source>Manca in {0}</source>
+        <translation>Missing in {0}</translation>
+    </message>
+    <message>
+        <location filename="../results_tab.py" line="909"/>
         <source>Esporta SQL ({0} selezionati)</source>
         <translation>Export SQL ({0} selected)</translation>
     </message>

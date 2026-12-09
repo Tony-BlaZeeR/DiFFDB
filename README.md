@@ -394,6 +394,8 @@ scheda delle connessioni non esporta niente.
 | `Ctrl+I` | Inverti la direzione |
 | `F5` | Ripeti il confronto |
 | `Ctrl+F` | Vai al filtro dei risultati |
+| `Ctrl+D` | Apri o chiudi il pannello del dettaglio |
+| `Alt+Giù` / `Alt+Su` | Differenza successiva / precedente |
 | `Ctrl+E` / `Ctrl+S` | Esporta Excel / SQL |
 
 **Lettori di schermo.** I pulsanti a sola icona hanno un nome accessibile che
@@ -453,10 +455,14 @@ al riavvio.
    ogni tendina compaiono dialetto, host e schema: scambiare collaudo con
    produzione e' un clic, e il solo nome non basta a impedirlo.
 4. **Risultati** — in cima quante differenze, in che direzione e come si
-   distribuiscono per categoria. Sotto, l'albero raggruppato con un colore per
-   direzione (manca di qua / manca di la' / diverso). Filtra per nome, spunta le
-   voci che ti interessano ed esporta: *Excel* per tutto il report, *SQL* solo
-   per le differenze selezionate.
+   distribuiscono per categoria. Sotto, l'albero: sezione, oggetto, differenze,
+   con un colore e un simbolo per direzione (manca di qua / manca di la' /
+   diverso). Le differenze di una stessa tabella stanno sotto una riga sola che
+   dice quante sono e in che verso, cosi' su un confronto grande si scorre
+   l'elenco degli oggetti toccati invece di migliaia di righe. Filtra per nome,
+   per verso o per tipo, ordina cliccando un'intestazione, spunta le voci che ti
+   interessano ed esporta: *Excel* per tutto il report, *SQL* solo per le
+   differenze selezionate. Quello che il filtro nasconde non viene esportato.
 
 Il confronto gira su un thread separato: la finestra resta reattiva anche su
 schemi grandi. Non viene scritto nulla su disco finche' non premi *Esporta*.
@@ -553,6 +559,20 @@ La CI produce anche una **SBOM** (CycloneDX) come artifact: la chiede la
 sicurezza aziendale prima di approvare l'adozione, e generarla dopo costa molto
 piu' che adesso.
 
+### Database di prova in locale (Docker)
+
+I quattro motori in container, piu' SQLite, con due ambienti gia' popolati e
+undici differenze volute: serve sia per provare l'applicazione a mano su
+schemi veri, sia per far girare i test di integrazione, che senza database
+vengono saltati.
+
+```sh
+cd docker && docker compose up -d      # i server
+python tools/ambienti_prova.py         # i due ambienti su ogni dialetto raggiungibile
+```
+
+Istruzioni per esteso, variabili d'ambiente e rimedi in [`docker/README.md`](docker/README.md).
+
 ### Test di integrazione (sui motori veri)
 
 Gli unitari girano su SQLite: veloci, ma non dicono niente sugli altri quattro
@@ -646,8 +666,11 @@ PostgreSQL non saprebbe quale togliere.
 | `diffdb/log.py` | Logging su file, con le password mascherate |
 | `diffdb/i18n.py`, `diffdb/preferences.py` | Lingua dell'interfaccia e preferenze |
 | `diffdb/translations/`, `tools/traduzioni.py` | Cataloghi di traduzione e loro rigenerazione |
+| `docker/`, `tools/ambienti_prova.py` | Database di prova in locale e i due ambienti da confrontare |
+| `tools/schermata_risultati.py` | Rigenera la schermata dei README da un confronto vero |
 | `diffdb/home_tab.py`, `diffdb/choose_tab.py` | Schermata iniziale e scelta degli ambienti |
-| `diffdb/results_tab.py` | Tab dei risultati: riepilogo, albero, filtro, export selettivo |
+| `diffdb/results_tab.py` | Tab dei risultati: riepilogo, albero, filtri, dettaglio, export selettivo |
+| `diffdb/results_model.py` | I dati dell'albero: raggruppamento, filtri, ordinamento, spunte |
 | `diffdb/report.py` | Scrittura di Excel e script (usata da GUI e CLI) |
 | `diffdb/worker.py` | Confronto fuori dal thread della GUI |
 | `diffdb/qt.py` | Unico punto di accesso a Qt e caricamento dei file `.ui` |

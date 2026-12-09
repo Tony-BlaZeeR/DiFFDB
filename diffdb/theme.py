@@ -292,6 +292,15 @@ def corrente() -> dict:
     return _corrente
 
 
+def colore_icone() -> str:
+    """Colore delle icone qtawesome: segue il tema attivo.
+
+    Sta qui, e non dove veniva usato per primo, perche' ora lo chiedono due
+    moduli: la finestra principale e i comandi della scheda dei risultati.
+    """
+    return _corrente.get("text2", "#A9B7C6")
+
+
 def colori_diff() -> dict:
     """QColor per le tre direzioni del diff, dalla tavolozza attiva."""
     return {

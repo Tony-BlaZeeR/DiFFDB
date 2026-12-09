@@ -98,6 +98,23 @@ def imposta_controlla_aggiornamenti_avvio(attivo: bool) -> None:
     impostazioni().setValue(CHIAVE_AGGIORNAMENTI, bool(attivo))
 
 
+CHIAVE_PANNELLO_DETTAGLIO = "interfaccia/pannello_dettaglio"
+
+
+def pannello_dettaglio() -> bool:
+    """Se il pannello del dettaglio, accanto all'albero dei risultati, e' aperto.
+
+    Chiuso di default: ruba larghezza alla tabella, e serve a chi legge
+    definizioni lunghe (viste, trigger, CHECK), non a chi scorre l'elenco.
+    Chi lo apre pero' lo vuole aperto anche domani.
+    """
+    return bool(impostazioni().value(CHIAVE_PANNELLO_DETTAGLIO, False, type=bool))
+
+
+def imposta_pannello_dettaglio(aperto: bool) -> None:
+    impostazioni().setValue(CHIAVE_PANNELLO_DETTAGLIO, bool(aperto))
+
+
 def geometria() -> dict | None:
     """Dimensione, posizione e stato della finestra, o None se non c'e' niente."""
     valori = impostazioni()

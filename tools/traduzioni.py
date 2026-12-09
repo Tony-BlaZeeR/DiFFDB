@@ -27,6 +27,7 @@ SORGENTI = [
     "diffdb/filters_dialog.py",
     "diffdb/about_dialog.py",
     "diffdb/results_tab.py",
+    "diffdb/results_model.py",
     "diffdb/choose_tab.py",
     "diffdb/home_tab.py",
 ]

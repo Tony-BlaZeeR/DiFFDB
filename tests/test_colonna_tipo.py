@@ -79,13 +79,10 @@ def test_la_colonna_tipo_compare_nelle_righe(app, tmp_path):
     tab = ResultsTab()
     tab.show_result(compare_environments("UNO", uno, "DUE", due))
 
-    radice = tab.tree.invisibleRootItem()
-    foglie = [radice.child(i).child(j)
-              for i in range(radice.childCount())
-              for j in range(radice.child(i).childCount())]
+    foglie = tab.modello.foglie_visibili()
     assert foglie, "nessuna differenza da controllare"
 
-    tipi = {foglia.text(COL_TIPO) for foglia in foglie}
+    tipi = {tab.modello.indice_di(f).siblingAtColumn(COL_TIPO).data() for f in foglie}
     assert all(tipi), "qualche riga ha la colonna Tipo vuota"
     # La tabella in piu' e la colonna cambiata devono apparire come tali.
     assert tab._etichetta_tipo("table") in tipi
@@ -93,6 +90,7 @@ def test_la_colonna_tipo_compare_nelle_righe(app, tmp_path):
 
 
 def test_le_intestazioni_sono_sei_e_in_ordine(tab):
+    from diffdb.qt import Qt
     from diffdb.results_tab import (
         COL_DETTAGLIO,
         COL_DIFFERENZA,
@@ -100,10 +98,10 @@ def test_le_intestazioni_sono_sei_e_in_ordine(tab):
         COL_OGGETTO,
         COL_PRESENTE,
         COL_TIPO,
+        QUANTE_COLONNE,
     )
 
-    assert tab.tree.columnCount() == 6
+    assert tab.modello.columnCount() == QUANTE_COLONNE == 6
     assert [COL_OGGETTO, COL_TIPO, COL_DIFFERENZA,
             COL_PRESENTE, COL_MANCA, COL_DETTAGLIO] == list(range(6))
-    intestazione = tab.tree.headerItem()
-    assert intestazione.text(COL_TIPO)
+    assert tab.modello.headerData(COL_TIPO, Qt.Orientation.Horizontal)

@@ -47,6 +47,21 @@ QPushButton[ruolo="primario"]:disabled {{
     background-color: {raised}; color: {disabled_text}; border-color: {border};
 }}
 
+/* I comandi a simbolo dell'albero dei risultati (apri/chiudi, dettaglio, i
+   tre versi della differenza). Un filtro acceso si deve vedere acceso,
+   altrimenti si guarda un elenco ridotto senza sapere perche'. */
+QToolButton {{
+    background-color: {surface};
+    color: {text2};
+    border: 1px solid {border_strong};
+    padding: 6px 8px;
+    border-radius: 0;
+}}
+QToolButton:hover {{ background-color: {accent}; color: {bg}; }}
+QToolButton:pressed {{ background-color: {accent_strong}; color: {bg}; }}
+QToolButton:checked {{ background-color: {accent_strong}; color: {bg}; }}
+QToolButton:disabled {{ color: {disabled_text}; border-color: {border}; background-color: {bg}; }}
+
 /* --- campi: prefisso a riga di comando ad opera del codice ------------- */
 QLineEdit, QPlainTextEdit, QTextEdit {{
     background-color: {code};
@@ -178,6 +193,7 @@ QFrame[ruolo="riquadro"] {{
     border-radius: 0;
 }}
 QFrame[ruolo="separatore"] {{ background-color: {divider}; max-height: 1px; border: none; }}
+QFrame[ruolo="separatore_verticale"] {{ background-color: {divider}; max-width: 1px; border: none; }}
 
 /* --- barra del titolo -------------------------------------------------- */
 #titleBar {{ background-color: {titlebar}; border-bottom: 1px solid {border_strong}; }}

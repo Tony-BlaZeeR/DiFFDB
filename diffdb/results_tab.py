@@ -1,36 +1,55 @@
 """Tab dei risultati: mostra il diff dentro l'app, non solo nell'Excel.
 
 E' pura presentazione del DiffResult che il confronto ha gia' prodotto:
-- albero raggruppato per categoria, con contatori per sezione;
-- colore per direzione (manca in un ambiente / manca nell'altro / diverso);
-- casella di ricerca per filtrare;
+- albero a tre livelli (sezione, oggetto, differenze) con contatori;
+- colore e simbolo per direzione (manca in un ambiente / nell'altro / diverso);
+- filtri: testo, tipo di oggetto, verso della differenza;
+- ordinamento per colonna, pannello col dettaglio esteso;
 - checkbox su ogni riga per esportare (SQL) solo le differenze scelte.
+
+Dalla 1.6.0 i dati non stanno piu' negli item della vista ma in
+`ModelloRisultati` (diffdb/results_model.py): qui resta la vista, cioe'
+widget, scorciatoie, larghezze e pannelli. La divisione non e' estetica:
+raggruppare, filtrare per tre criteri e ordinare dentro gli item avrebbe
+voluto dire riscrivere ogni cosa due volte, una per i dati e una per il
+ridisegno, ed e' da quel groviglio che venivano i blocchi della 1.5.0.
 """
 
 import logging
 
+import qtawesome as qta
+
 from diffdb import preferences, theme
-from diffdb.diff_DB import MISSING
 from diffdb.qt import Qt, QtCore, QtGui, QtWidgets
+from diffdb.results_model import (
+    COL_DETTAGLIO,
+    COL_DIFFERENZA,
+    COL_MANCA,
+    COL_OGGETTO,
+    COL_PRESENTE,
+    COL_TIPO,
+    DIFF_ROLE,
+    DIREZIONI,
+    QUANTE_COLONNE,
+    SIMBOLO_DIVERSO,
+    SIMBOLO_MANCA_NEL_PRIMO,
+    SIMBOLO_MANCA_NEL_SECONDO,
+    SOGLIA_APRI_TUTTO,
+    Filtro,
+    ModelloRisultati,
+    etichetta_sezione,
+    etichetta_tipo,
+)
 from diffdb.widgets import Riquadro
 
 logger = logging.getLogger(__name__)
 
-# Le etichette delle categorie si traducono al momento dell'uso (vedi
-# _etichetta_sezione): un dizionario di modulo verrebbe valutato all'import,
-# prima che il traduttore sia installato.
-
-DIFF_ROLE = Qt.ItemDataRole.UserRole  # ci appendo l'oggetto Difference
-
-# Le colonne dell'albero per nome. Quando "Tipo" e' stata inserita in mezzo,
-# gli indici scritti a mano altrove (la ricerca leggeva la 4) hanno smesso di
-# puntare alla colonna giusta senza dare errore: con i nomi non succede.
-COL_OGGETTO = 0
-COL_TIPO = 1
-COL_DIFFERENZA = 2
-COL_PRESENTE = 3
-COL_MANCA = 4
-COL_DETTAGLIO = 5
+__all__ = [
+    "COL_DETTAGLIO", "COL_DIFFERENZA", "COL_MANCA", "COL_OGGETTO", "COL_PRESENTE",
+    "COL_TIPO", "DIFF_ROLE", "QUANTE_COLONNE", "SIMBOLO_DIVERSO",
+    "SIMBOLO_MANCA_NEL_PRIMO", "SIMBOLO_MANCA_NEL_SECONDO", "NOME_COLONNE",
+    "ResultsTab",
+]
 
 # Con quale nome si salvano le larghezze di questo albero.
 NOME_COLONNE = "risultati"
@@ -44,20 +63,32 @@ SOGLIA_FILTRO_DIFFERITO = 2000
 # Quanto si aspetta prima di filtrare, sopra quella soglia.
 ATTESA_FILTRO_MS = 150
 
+# Come si divide la larghezza la prima volta, prima che l'utente trascini
+# qualcosa. Sono pesi, non pixel, e sono scritti qui invece di essere
+# misurati sul contenuto perche' il contenuto da' due risultati sbagliati in
+# modi opposti: la definizione di una vista chiede 1.500 pixel per il
+# "Dettaglio" e schiaccia tutto il resto al minimo leggibile, mentre una
+# colonna che in quel momento mostra solo intestazioni di gruppo ne chiede
+# dodici. Questi pesi valgono finche' l'utente non sposta un bordo; da quel
+# momento comandano le sue proporzioni, che restano salvate.
+PESI_PREDEFINITI = (0.26, 0.12, 0.16, 0.10, 0.10, 0.26)
+
 # Sotto questa larghezza una colonna non si legge piu': quando le proporzioni
 # porterebbero sotto, si tiene il minimo e si lascia comparire la barra di
 # scorrimento orizzontale. Meglio scorrere che avere colonne illeggibili.
 MINIMO_COLONNA = 60
 
+# Quanto largo nasce il menu dei tipi: ci deve stare "Vincolo di unicita'".
+LARGHEZZA_TIPI = 150
+
+# Quanta larghezza prende il pannello del dettaglio, in parti: tre all'albero
+# e una a lui.
+PARTI_ALBERO = 3
+PARTI_DETTAGLIO = 1
+
 # I colori delle tre direzioni arrivano dal tema attivo (theme.colori_diff),
 # cosi' seguono variante e chiaro/scuro; sono scelti per restare a >=4.5:1 sul
 # fondo dell'albero (WCAG AA) in ogni tavolozza.
-
-# Il colore non basta: chi non distingue verde e arancio vedrebbe tre righe
-# identiche. Ogni direzione porta anche un simbolo, spiegato dalla legenda.
-SIMBOLO_MANCA_NEL_PRIMO = "←"
-SIMBOLO_MANCA_NEL_SECONDO = "→"
-SIMBOLO_DIVERSO = "≠"
 
 
 class ResultsTab(QtWidgets.QWidget):
@@ -71,17 +102,12 @@ class ResultsTab(QtWidgets.QWidget):
         self._sto_sistemando = False
         self._proporzioni = None
         self._righe_totali = 0
-        # I colori del tema, presi una volta per riempimento: prima
-        # theme.colori_diff() costruiva tre QColor per ogni riga.
-        self._colori = None
+        self.modello = ModelloRisultati(self)
         self._build_ui()
-
-        # Il conteggio dei selezionati si rifa' una volta per raffica di
-        # cambiamenti, non una volta per riga: vedi _on_item_changed.
-        self._conteggio_differito = QtCore.QTimer(self)
-        self._conteggio_differito.setSingleShot(True)
-        self._conteggio_differito.setInterval(0)
-        self._conteggio_differito.timeout.connect(self._update_sql_button_text)
+        # Il numero sul pulsante di export e il contatore delle righe mostrate
+        # seguono il modello: li' spuntare e filtrare sono contatori, non
+        # scansioni, e aggiornarli costa quanto leggere un intero.
+        self.modello.spunte_cambiate.connect(self._aggiorna_conteggi)
 
         self._filtro_differito = QtCore.QTimer(self)
         self._filtro_differito.setSingleShot(True)
@@ -141,68 +167,174 @@ class ResultsTab(QtWidgets.QWidget):
         layout.setSpacing(12)
 
         layout.addWidget(self._riquadro_riepilogo())
+        layout.addLayout(self._riga_strumenti())
+        layout.addWidget(self._area_albero(), 1)
+        layout.addLayout(self._riga_azioni())
+        return pagina
 
-        top = QtWidgets.QHBoxLayout()
+    def _riga_strumenti(self) -> QtWidgets.QHBoxLayout:
+        """Una riga sola: filtri, apri/chiudi, selezione, dettaglio.
+
+        Sta tutto su una riga perche' lo spazio verticale e' esattamente
+        quello che si sta cercando di restituire all'elenco: ogni riga di
+        comandi in piu' e' una riga di differenze in meno.
+        """
+        riga = QtWidgets.QHBoxLayout()
+        riga.setSpacing(6)
+
         self.filter_input = QtWidgets.QLineEdit()
         self.filter_input.setPlaceholderText(self.tr("Filtra per nome oggetto o colonna..."))
+        self.filter_input.setClearButtonEnabled(True)
         self.filter_input.textChanged.connect(self._filtro_cambiato)
-        top.addWidget(self.filter_input)
+        riga.addWidget(self.filter_input, 1)
 
-        # Quante righe sta guardando: con un filtro attivo, i pulsanti di
-        # selezione e l'export lavorano su queste, non su tutte.
-        self.visibili_label = QtWidgets.QLabel("")
-        self.visibili_label.setProperty("ruolo", "didascalia")
-        top.addWidget(self.visibili_label)
+        self.tipo_combo = QtWidgets.QComboBox()
+        self.tipo_combo.setToolTip(self.tr("Mostra un tipo di oggetto solo"))
+        # Senza un minimo il menu nasce largo quanto "Tutti i tipi" tagliato a
+        # meta': QComboBox si dimensiona sulla voce corrente, non sulla piu'
+        # lunga, e "Vincolo di unicita'" e' molto piu' lunga.
+        self.tipo_combo.setMinimumWidth(LARGHEZZA_TIPI)
+        self.tipo_combo.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.tipo_combo.currentIndexChanged.connect(self._filtro_cambiato)
+        riga.addWidget(self.tipo_combo)
+
+        # Un interruttore per verso: "cosa manca in produzione" era la domanda
+        # piu' frequente davanti a un confronto grande, e non c'era modo di
+        # farla se non leggendo le frecce una per una.
+        self.bottoni_direzione = {}
+        for simbolo in DIREZIONI:
+            bottone = _bottone_compatto(
+                simbolo, self._spiegazioni_direzione()[simbolo], None)
+            bottone.setCheckable(True)
+            bottone.setProperty("ruolo", "direzione")
+            bottone.toggled.connect(self._filtro_cambiato)
+            self.bottoni_direzione[simbolo] = bottone
+            riga.addWidget(bottone)
+
+        riga.addWidget(_separatore())
+
+        self.espandi_button = _bottone_icona(
+            "fa5s.plus-square", self.tr("Apri tutti i gruppi"), self._espandi_tutto)
+        self.comprimi_button = _bottone_icona(
+            "fa5s.minus-square", self.tr("Chiudi tutti i gruppi"), self._comprimi_tutto)
+        riga.addWidget(self.espandi_button)
+        riga.addWidget(self.comprimi_button)
+
+        riga.addWidget(_separatore())
 
         self.select_all_button = QtWidgets.QPushButton(self.tr("Seleziona tutto"))
         self.select_all_button.clicked.connect(lambda: self._set_all_checked(True))
         self.select_none_button = QtWidgets.QPushButton(self.tr("Deseleziona"))
         self.select_none_button.clicked.connect(lambda: self._set_all_checked(False))
-        top.addWidget(self.select_all_button)
-        top.addWidget(self.select_none_button)
-        layout.addLayout(top)
+        riga.addWidget(self.select_all_button)
+        riga.addWidget(self.select_none_button)
 
-        self.tree = QtWidgets.QTreeWidget()
+        self.dettaglio_button = _bottone_icona(
+            "fa5s.columns", self.tr("Mostra il dettaglio della riga selezionata"), None)
+        self.dettaglio_button.setCheckable(True)
+        self.dettaglio_button.toggled.connect(self._mostra_pannello)
+        riga.addWidget(self.dettaglio_button)
+        return riga
+
+    def _area_albero(self) -> QtWidgets.QWidget:
+        """L'albero e, accanto, il pannello del dettaglio (chiuso di default)."""
+        self._divisore = QtWidgets.QSplitter(Qt.Orientation.Horizontal)
+        self._divisore.setChildrenCollapsible(False)
+
+        self.tree = QtWidgets.QTreeView()
+        self.tree.setModel(self.modello)
         self.tree.setTextElideMode(Qt.TextElideMode.ElideRight)
         # Senza questo Qt misura l'altezza di ogni riga per sapere quanto e'
         # alta la prima: con decine di migliaia di righe le misura tutte.
         self.tree.setUniformRowHeights(True)
-        self.tree.setColumnCount(6)
-        intestazioni = {
-            COL_OGGETTO: self.tr("Oggetto"),
-            COL_TIPO: self.tr("Tipo"),
-            COL_DIFFERENZA: self.tr("Differenza"),
-            COL_PRESENTE: self.tr("Presente in"),
-            COL_MANCA: self.tr("Manca in"),
-            COL_DETTAGLIO: self.tr("Dettaglio"),
-        }
-        self.tree.setHeaderLabels([intestazioni[c] for c in sorted(intestazioni)])
+        # L'apertura di un gruppo scorre invece di scattare: su un albero a
+        # tre livelli dice da dove arrivano le righe comparse.
+        self.tree.setAnimated(True)
         self.tree.setRootIsDecorated(True)
         self.tree.setAlternatingRowColors(True)
-        self.tree.itemChanged.connect(self._on_item_changed)
-        self.tree.header().sectionResized.connect(self._ricorda_colonne)
+        self.tree.setAllColumnsShowFocus(True)
+        self.tree.setSelectionBehavior(
+            QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.tree.setSortingEnabled(True)
+        intestazione = self.tree.header()
+        # Nessun ordinamento all'inizio: l'ordine del confronto e' quello
+        # dello schema, ed e' informativo. Chi ordina puo' tornare indietro
+        # cliccando una terza volta (indicatore azzerabile).
+        if hasattr(intestazione, "setSortIndicatorClearable"):
+            intestazione.setSortIndicatorClearable(True)
+        intestazione.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        intestazione.sectionResized.connect(self._ricorda_colonne)
         self.tree.viewport().installEventFilter(self)
-        layout.addWidget(self.tree)
+        self.tree.selectionModel().currentChanged.connect(self._riempi_dettaglio)
+        self._divisore.addWidget(self.tree)
 
-        bottom = QtWidgets.QHBoxLayout()
+        self._pannello = self._riquadro_dettaglio()
+        self._divisore.addWidget(self._pannello)
+        self._divisore.setStretchFactor(0, PARTI_ALBERO)
+        self._divisore.setStretchFactor(1, PARTI_DETTAGLIO)
+        self._pannello.setVisible(False)
+        self.dettaglio_button.setChecked(preferences.pannello_dettaglio())
+        return self._divisore
+
+    def _riquadro_dettaglio(self) -> QtWidgets.QWidget:
+        """Il testo per esteso di una differenza.
+
+        La colonna "Dettaglio" tronca e lascia il resto al suggerimento del
+        mouse: per una definizione di vista o un CHECK lungo non basta, e
+        passare il mouse su cento righe per leggerle non e' un modo di
+        lavorare.
+        """
+        riquadro = Riquadro(self.tr("Dettaglio"))
+        riquadro.setMinimumWidth(220)
+        layout = QtWidgets.QVBoxLayout(riquadro)
+        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setSpacing(8)
+
+        self.dettaglio_titolo = QtWidgets.QLabel("")
+        self.dettaglio_titolo.setProperty("ruolo", "titolo")
+        self.dettaglio_titolo.setWordWrap(True)
+        layout.addWidget(self.dettaglio_titolo)
+
+        self.dettaglio_righe = QtWidgets.QLabel("")
+        self.dettaglio_righe.setProperty("ruolo", "didascalia")
+        self.dettaglio_righe.setWordWrap(True)
+        layout.addWidget(self.dettaglio_righe)
+
+        self.dettaglio_testo = QtWidgets.QPlainTextEdit()
+        self.dettaglio_testo.setReadOnly(True)
+        self.dettaglio_testo.setLineWrapMode(
+            QtWidgets.QPlainTextEdit.LineWrapMode.WidgetWidth)
+        layout.addWidget(self.dettaglio_testo, 1)
+        return riquadro
+
+    def _riga_azioni(self) -> QtWidgets.QHBoxLayout:
+        riga = QtWidgets.QHBoxLayout()
         self.accept_button = QtWidgets.QPushButton(self.tr("Accetta selezionate"))
         self.accept_button.setToolTip(self.tr(
             "Segna le differenze spuntate come note e volute: non verranno piu' "
             "mostrate nei prossimi confronti, finche' non cambiano."))
         self.accept_button.clicked.connect(self._accept)
-        bottom.addWidget(self.accept_button)
+        riga.addWidget(self.accept_button)
+
+        # Quante righe sta guardando: con un filtro attivo, i pulsanti di
+        # selezione e l'export lavorano su queste, non su tutte.
+        self.visibili_label = QtWidgets.QLabel("")
+        self.visibili_label.setProperty("ruolo", "didascalia")
+        riga.addWidget(self.visibili_label)
+
         self.stato_label = QtWidgets.QLabel("")
         self.stato_label.setProperty("ruolo", "didascalia")
-        bottom.addWidget(self.stato_label)
-        bottom.addStretch()
+        riga.addWidget(self.stato_label)
+        riga.addStretch()
+
         self.export_excel_button = QtWidgets.QPushButton(self.tr("Esporta Excel (tutto)"))
         self.export_excel_button.clicked.connect(self._export_excel)
         self.export_sql_button = QtWidgets.QPushButton(self.tr("Esporta SQL (selezionati)"))
         self.export_sql_button.clicked.connect(self._export_sql)
-        bottom.addWidget(self.export_excel_button)
-        bottom.addWidget(self.export_sql_button)
-        layout.addLayout(bottom)
-        return pagina
+        riga.addWidget(self.export_excel_button)
+        riga.addWidget(self.export_sql_button)
+        return riga
 
     def _scorciatoie(self):
         """Le scorciatoie valgono solo dentro questa scheda.
@@ -217,11 +349,18 @@ class ResultsTab(QtWidgets.QWidget):
              self.export_excel_button.text()),
             ("Ctrl+S", self._export_sql, self.export_sql_button,
              self.export_sql_button.text()),
+            ("Ctrl+D", self.dettaglio_button.toggle, self.dettaglio_button,
+             self.tr("Mostra il dettaglio della riga selezionata")),
+            ("Alt+Down", lambda: self._salta(1), self.tree,
+             self.tr("Differenza successiva")),
+            ("Alt+Up", lambda: self._salta(-1), self.tree,
+             self.tr("Differenza precedente")),
         ):
             scorciatoia = QtGui.QShortcut(QtGui.QKeySequence(sequenza), self)
             scorciatoia.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             scorciatoia.activated.connect(azione)
-            widget.setToolTip(f"{descrizione} ({sequenza})")
+            if widget is not self.tree:
+                widget.setToolTip(f"{descrizione} ({sequenza})")
 
     def _riquadro_riepilogo(self) -> QtWidgets.QFrame:
         """Quante differenze, in che direzione, e come si distribuiscono.
@@ -260,18 +399,49 @@ class ResultsTab(QtWidgets.QWidget):
         layout.addLayout(colonna, 1)
         return riquadro
 
+    def _spiegazioni_direzione(self, e1=None, e2=None):
+        """Cosa filtra ciascun interruttore del verso, detto per esteso.
+
+        "Mostra solo questo verso" non diceva ne' quale verso ne' che cosa
+        fosse un verso: chi passava sopra l'interruttore restava con la
+        domanda di prima. Finche' non si sa come si chiamano i due ambienti
+        si dice "il primo" e "il secondo", dopo si usano i loro nomi, che
+        e' l'unica forma che risponde davvero alla domanda."""
+        return {
+            SIMBOLO_MANCA_NEL_PRIMO: (
+                self.tr("Mostra solo quello che manca in {0}").format(e1) if e1
+                else self.tr("Mostra solo quello che manca nel primo ambiente")),
+            SIMBOLO_MANCA_NEL_SECONDO: (
+                self.tr("Mostra solo quello che manca in {0}").format(e2) if e2
+                else self.tr("Mostra solo quello che manca nel secondo ambiente")),
+            SIMBOLO_DIVERSO: self.tr(
+                "Mostra solo quello che c'e' in entrambi ma e' diverso"),
+        }
+
     def _aggiorna_legenda(self, diff):
         """Cosa vogliono dire simboli e colori. Prima non lo diceva niente:
         la spiegazione esisteva solo in un commento nel codice."""
+        e1, e2 = diff.snapshot1.env_name, diff.snapshot2.env_name
+        # I suggerimenti degli interruttori si aggiornano anche quando non
+        # c'e' nessuna differenza: altrimenti resterebbero quelli del
+        # confronto precedente, con i nomi degli ambienti sbagliati.
+        spiegazioni = self._spiegazioni_direzione(e1, e2)
+        for simbolo, bottone in self.bottoni_direzione.items():
+            bottone.setToolTip(spiegazioni[simbolo])
+            bottone.setAccessibleName(spiegazioni[simbolo])
+
         if diff.is_empty:
             self.legend_label.setText("")
             return
-        e1, e2 = diff.snapshot1.env_name, diff.snapshot2.env_name
-        self.legend_label.setText("    ".join([
-            self.tr("{0} manca in {1}").format(SIMBOLO_MANCA_NEL_PRIMO, e1),
-            self.tr("{0} manca in {1}").format(SIMBOLO_MANCA_NEL_SECONDO, e2),
-            self.tr("{0} presente in entrambi ma diverso").format(SIMBOLO_DIVERSO),
-        ]))
+        testi = {
+            SIMBOLO_MANCA_NEL_PRIMO: self.tr("{0} manca in {1}").format(
+                SIMBOLO_MANCA_NEL_PRIMO, e1),
+            SIMBOLO_MANCA_NEL_SECONDO: self.tr("{0} manca in {1}").format(
+                SIMBOLO_MANCA_NEL_SECONDO, e2),
+            SIMBOLO_DIVERSO: self.tr("{0} presente in entrambi ma diverso").format(
+                SIMBOLO_DIVERSO),
+        }
+        self.legend_label.setText("    ".join(testi.values()))
 
     def _aggiorna_riepilogo(self, diff):
         e1, e2 = diff.snapshot1.env_name, diff.snapshot2.env_name
@@ -306,39 +476,68 @@ class ResultsTab(QtWidgets.QWidget):
                 "{0} e {1} hanno la stessa struttura: non c'e' niente da allineare.")
                 .format(e1, e2))
             self._stack.setCurrentIndex(1)
+            self.modello.imposta_risultato(None)
             self._set_buttons_enabled(False)
+            # Anche qui: i suggerimenti degli interruttori nominano i due
+            # ambienti, e restare con quelli del confronto prima vorrebbe
+            # dire promettere di filtrare un ambiente che non c'entra.
+            self._aggiorna_legenda(diff)
             return
 
         self._stack.setCurrentIndex(0)
-        self.tree.blockSignals(True)
-        self.tree.clear()
-
-        self._aggiorna_riepilogo(diff)
         self._righe_totali = len(diff.all)
-        # Una volta per riempimento, non una per riga.
-        self._colori = theme.colori_diff()
-
-        for section, diffs in diff.sections.items():
-            if not diffs:
-                continue
-            parent = QtWidgets.QTreeWidgetItem(
-                self.tree, [f"{self._etichetta_sezione(section)} ({len(diffs)})"])
-            parent.setFlags(parent.flags() | Qt.ItemFlag.ItemIsUserCheckable
-                            | Qt.ItemFlag.ItemIsAutoTristate)
-            parent.setCheckState(0, Qt.CheckState.Checked)
-            parent.setExpanded(True)
-            # Costruiti senza genitore e attaccati tutti insieme: passare il
-            # genitore al costruttore uno per volta e' quadratico in Qt (ogni
-            # inserimento ricalcola qualcosa sui fratelli esistenti). Su
-            # 100.000 differenze la differenza e' 5 secondi contro 0.2,
-            # misurata prima di scrivere questa riga, non presunta.
-            parent.addChildren([self._costruisci_diff_item(d) for d in diffs])
-
-        self.tree.blockSignals(False)
+        self._aggiorna_riepilogo(diff)
+        self._azzera_filtri()
+        # I colori del tema si passano al modello una volta per riempimento:
+        # prima theme.colori_diff() costruiva tre QColor per ogni riga.
+        self.modello.imposta_risultato(diff, theme.colori_diff())
+        # Il modello riparte dall'ordine del confronto: l'indicatore
+        # dell'intestazione deve dire la stessa cosa, o mostrerebbe una
+        # colonna ordinata mentre le righe non lo sono.
+        self.tree.header().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        self._riempi_tipi()
+        self._espandi_predefinito()
 
         self._sistema_colonne()
-        self._set_buttons_enabled(not diff.is_empty)
-        self._aggiorna_visibili(self._righe_totali)
+        self._set_buttons_enabled(True)
+        self._aggiorna_conteggi()
+        self._riempi_dettaglio(self.tree.currentIndex())
+
+    def _riempi_tipi(self) -> None:
+        """Il menu dei tipi elenca quelli che il confronto ha davvero trovato."""
+        self.tipo_combo.blockSignals(True)
+        try:
+            self.tipo_combo.clear()
+            self.tipo_combo.addItem(self.tr("Tutti i tipi"), "")
+            for kind in self.modello.tipi_presenti():
+                self.tipo_combo.addItem(etichetta_tipo(kind), kind)
+        finally:
+            self.tipo_combo.blockSignals(False)
+
+    def _espandi_predefinito(self) -> None:
+        """Quanto aprire di suo: tutto se e' poco, le sole sezioni se e' molto.
+
+        E' la risposta alla segnalazione da cui e' partita la 1.6.0. Su un
+        confronto grande le righe erano tutte allo stesso livello e per
+        trovare una tabella si scorreva per minuti; ora si vede l'elenco
+        degli oggetti toccati e si apre quello che interessa. Sotto la soglia
+        il raggruppamento aiuta poco e aprire tutto evita un clic inutile.
+        """
+        if self.modello.quante_visibili() <= SOGLIA_APRI_TUTTO:
+            self.tree.expandAll()
+            return
+        for riga in range(self.modello.rowCount()):
+            self.tree.expand(self.modello.index(riga, COL_OGGETTO))
+
+    def _espandi_tutto(self) -> None:
+        self.tree.expandAll()
+
+    def _comprimi_tutto(self) -> None:
+        """Chiude i gruppi ma lascia aperte le sezioni: chiudere anche quelle
+        lascerebbe sette righe e nessuna informazione."""
+        self.tree.collapseAll()
+        for riga in range(self.modello.rowCount()):
+            self.tree.expand(self.modello.index(riga, COL_OGGETTO))
 
     def _sistema_colonne(self) -> None:
         """Larghezze delle colonne: quelle scelte dall'utente, se ci sono.
@@ -361,7 +560,7 @@ class ResultsTab(QtWidgets.QWidget):
         self._sto_sistemando = True
         try:
             intestazione.setStretchLastSection(False)
-            for colonna in range(self.tree.columnCount()):
+            for colonna in range(QUANTE_COLONNE):
                 intestazione.setSectionResizeMode(
                     colonna, QtWidgets.QHeaderView.ResizeMode.Interactive)
 
@@ -369,17 +568,15 @@ class ResultsTab(QtWidgets.QWidget):
                 return
             self._colonne_sistemate = True
 
-            salvate = preferences.larghezze_colonne(
-                NOME_COLONNE, self.tree.columnCount())
+            salvate = preferences.larghezze_colonne(NOME_COLONNE, QUANTE_COLONNE)
             if salvate:
                 # Le larghezze salvate valgono come pesi: la finestra di oggi
                 # non e' necessariamente larga come quella dell'altra volta.
                 for colonna, larghezza in enumerate(salvate):
                     self.tree.setColumnWidth(colonna, larghezza)
+                self._proporzioni = self._proporzioni_correnti()
             else:
-                for colonna in range(self.tree.columnCount()):
-                    self.tree.resizeColumnToContents(colonna)
-            self._proporzioni = self._proporzioni_correnti()
+                self._proporzioni = list(PESI_PREDEFINITI)
         finally:
             self._sto_sistemando = False
 
@@ -388,7 +585,7 @@ class ResultsTab(QtWidgets.QWidget):
     def _proporzioni_correnti(self) -> list[float]:
         """Le larghezze attuali espresse come frazioni del totale."""
         larghezze = [max(1, self.tree.columnWidth(colonna))
-                     for colonna in range(self.tree.columnCount())]
+                     for colonna in range(QUANTE_COLONNE)]
         totale = sum(larghezze)
         return [larghezza / totale for larghezza in larghezze]
 
@@ -443,7 +640,7 @@ class ResultsTab(QtWidgets.QWidget):
         oltre lo spazio disponibile e' un modo legittimo di chiedere la barra
         di scorrimento.
         """
-        ultima = self.tree.columnCount() - 1
+        ultima = QUANTE_COLONNE - 1
         if toccata is None or toccata == ultima:
             return
         disponibile = self.tree.viewport().width()
@@ -482,127 +679,96 @@ class ResultsTab(QtWidgets.QWidget):
         # ridimensionando la finestra la sua scelta viene rispettata.
         self._proporzioni = self._proporzioni_correnti()
         preferences.imposta_larghezze_colonne(
-            NOME_COLONNE,
-            [self.tree.columnWidth(c) for c in range(self.tree.columnCount())])
+            NOME_COLONNE, [self.tree.columnWidth(c) for c in range(QUANTE_COLONNE)])
 
     def _etichetta_sezione(self, chiave: str) -> str:
-        """Nome leggibile di una categoria, nella lingua dell'interfaccia."""
-        return {
-            "tables": self.tr("Tabelle e colonne"),
-            "constraints": self.tr("Indici, chiavi e vincoli"),
-            "views": self.tr("Viste"),
-            "sequences": self.tr("Sequenze"),
-            "synonyms": self.tr("Sinonimi"),
-            "triggers": self.tr("Trigger"),
-            "routines": self.tr("Procedure e funzioni"),
-        }.get(chiave, chiave)
+        """Nome leggibile di una categoria (sta in results_model, dove serve)."""
+        return etichetta_sezione(chiave)
 
     def _etichetta_tipo(self, kind: str) -> str:
-        """Che cosa e' l'oggetto della differenza, in parole.
+        """Che cosa e' l'oggetto della differenza, in parole."""
+        return etichetta_tipo(kind)
 
-        Dentro "Indici, chiavi e vincoli" finiscono insieme indici, chiavi
-        primarie, chiavi esterne, vincoli di unicita' e CHECK: senza questa
-        colonna si leggeva il nome della tabella e la direzione, ma non si
-        capiva di quale dei cinque si stesse parlando.
+    # --- dettaglio e navigazione ------------------------------------------
 
-        Le stringhe sono letterali dentro self.tr() di proposito: lupdate
-        legge il sorgente, e da self.tr(variabile) non estrae niente.
+    def _mostra_pannello(self, aperto: bool) -> None:
+        self._pannello.setVisible(aperto)
+        preferences.imposta_pannello_dettaglio(aperto)
+        if aperto:
+            self._riempi_dettaglio(self.tree.currentIndex())
+
+    def _riempi_dettaglio(self, indice=None, _precedente=None) -> None:
+        """Il contenuto del pannello segue la riga corrente.
+
+        Si guarda l'interruttore, non `isVisible()`: finche' la finestra non
+        e' comparsa Qt risponde "no" anche a un pannello aperto, e il
+        dettaglio resterebbe vuoto fino al primo clic.
         """
-        return {
-            "table": self.tr("Tabella"),
-            "column": self.tr("Colonna"),
-            "index": self.tr("Indice"),
-            "primary_key": self.tr("Chiave primaria"),
-            "foreign_key": self.tr("Chiave esterna"),
-            "unique": self.tr("Vincolo di unicita'"),
-            "check": self.tr("Vincolo CHECK"),
-            "view": self.tr("Vista"),
-            "sequence": self.tr("Sequenza"),
-            "synonym": self.tr("Sinonimo"),
-            "trigger": self.tr("Trigger"),
-            "procedure": self.tr("Procedura"),
-            "function": self.tr("Funzione"),
-        }.get(kind, kind)
-
-    def _costruisci_diff_item(self, d):
-        """Costruisce la riga di una differenza, senza genitore.
-
-        Chi chiama la attacca con addChildren() (vedi show_result): fuori da
-        qui non deve mai finire nell'albero con QTreeWidgetItem(parent, ...).
-        """
-        label = d.name if not d.column else f"{d.name}.{d.column}"
-        item = QtWidgets.QTreeWidgetItem(
-            [label, self._etichetta_tipo(d.kind),
-             f"{self._simbolo(d)}  {d.change}",
-             d.present_in or "", d.missing_in or "", d.detail])
-        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-        item.setCheckState(COL_OGGETTO, Qt.CheckState.Checked)
-        item.setData(COL_OGGETTO, DIFF_ROLE, d)
-
-        color = self._color_for(d)
-        # Il testo lungo viene troncato con i puntini: nel tooltip resta intero.
-        suggerimento = "\n".join(filter(None, [f"{label}: {d.change}", d.detail]))
-        for column in range(self.tree.columnCount()):
-            item.setForeground(column, color)
-            item.setToolTip(column, suggerimento)
-        return item
-
-    def _color_for(self, d) -> QtGui.QColor:
-        colori = self._colori or theme.colori_diff()
-        return {SIMBOLO_MANCA_NEL_PRIMO: colori["manca_primo"],
-                SIMBOLO_MANCA_NEL_SECONDO: colori["solo_qui"]}.get(
-                    self._simbolo(d), colori["diverso"])
-
-    def aggiorna_tema(self):
-        """Ricolora le righe gia' presenti quando si cambia tema a caldo."""
-        if self._diff is None:
+        if not self.dettaglio_button.isChecked():
             return
-        self._colori = theme.colori_diff()
-        root = self.tree.invisibleRootItem()
-        for i in range(root.childCount()):
-            sezione = root.child(i)
-            for j in range(sezione.childCount()):
-                figlio = sezione.child(j)
-                d = figlio.data(0, DIFF_ROLE)
-                if d is None:
-                    continue
-                colore = self._color_for(d)
-                for colonna in range(self.tree.columnCount()):
-                    figlio.setForeground(colonna, colore)
+        nodo = self.modello.nodo(indice) if indice is not None and indice.isValid() else None
+        if nodo is None or not nodo.e_foglia:
+            self.dettaglio_titolo.setText("")
+            self.dettaglio_righe.setText(self.tr("Scegli una differenza."))
+            self.dettaglio_testo.setPlainText("")
+            return
+        d = nodo.diff
+        # Nel titolo l'oggetto, non "tabella.colonna": un nome piu' lungo del
+        # pannello verrebbe tagliato, e una parola sola non va a capo.
+        self.dettaglio_titolo.setText(d.name)
+        self.dettaglio_titolo.setToolTip(nodo.etichetta)
+        self.dettaglio_righe.setText("\n".join(filter(None, [
+            " ".join(filter(None, [etichetta_tipo(d.kind), d.column]))
+            + f" · {nodo.simbolo} {d.change}",
+            self.tr("Presente in {0}").format(d.present_in) if d.present_in else "",
+            self.tr("Manca in {0}").format(d.missing_in) if d.missing_in else "",
+        ])))
+        self.dettaglio_testo.setPlainText(d.detail)
 
-    def _simbolo(self, d) -> str:
-        """Il verso della differenza, in un carattere.
+    def _salta(self, passo: int) -> None:
+        """Dalla differenza corrente alla precedente o alla successiva.
 
-        Serve a chi non distingue i colori, e a chiunque scorra un albero lungo:
-        una freccia si riconosce piu' in fretta di una sfumatura.
+        Salta le intestazioni, e un gruppo chiuso lo apre invece di scavalcarlo:
+        con la tastiera si passa in rassegna le differenze, non le righe.
+        Si cammina con indexBelow/indexAbove, cioe' sulla vista: percorrere il
+        modello vorrebbe dire costruire l'elenco delle foglie a ogni tasto.
         """
-        if d.change == MISSING and self._diff is not None:
-            # "manca nel primo ambiente" = presente solo nel secondo, e viceversa.
-            if d.missing_in == self._diff.snapshot1.env_name:
-                return SIMBOLO_MANCA_NEL_PRIMO
-            return SIMBOLO_MANCA_NEL_SECONDO
-        return SIMBOLO_DIVERSO
+        corrente = self.tree.currentIndex()
+        if not corrente.isValid():
+            corrente = self.modello.index(0, COL_OGGETTO)
+            if corrente.isValid() and self.modello.nodo(corrente).e_foglia:
+                self._vai_a(corrente)
+                return
+        quante = self.modello.quante_visibili() + 1
+        for _ in range(quante):
+            prossimo = (self.tree.indexBelow(corrente) if passo > 0
+                        else self.tree.indexAbove(corrente))
+            if not prossimo.isValid():
+                return
+            nodo = self.modello.nodo(prossimo)
+            if nodo.e_foglia:
+                self._vai_a(prossimo)
+                return
+            if nodo.figli_visibili:
+                era_chiuso = not self.tree.isExpanded(prossimo)
+                if era_chiuso:
+                    self.tree.expand(prossimo)
+                    if passo < 0:
+                        # Salendo, in un gruppo chiuso si entra dall'ultima
+                        # riga. Se era gia' aperto no: le sue righe stanno
+                        # sotto quella da cui siamo partiti, le abbiamo appena
+                        # percorse, e rientrarci vorrebbe dire tornare indietro.
+                        ultima = _ultima_foglia(nodo)
+                        if ultima is not None:
+                            self._vai_a(self.modello.indice_di(ultima))
+                            return
+            corrente = prossimo
+
+    def _vai_a(self, indice) -> None:
+        self.tree.setCurrentIndex(indice)
+        self.tree.scrollTo(indice, QtWidgets.QAbstractItemView.ScrollHint.EnsureVisible)
 
     # --- interazione ------------------------------------------------------
-
-    def _on_item_changed(self, item, column):
-        """Il conteggio dei selezionati aggiorna il testo del pulsante SQL.
-
-        Non si conta qui: contare vuol dire ripercorrere tutto l'albero, e
-        questo segnale arriva *una volta per riga cambiata*. Spuntare una
-        sezione da 5.000 righe faceva quindi 5.000 scansioni da 5.000 righe:
-        19 secondi di finestra congelata, 5 minuti su 20.000 righe. Con un
-        timer da zero millisecondi le richieste di una stessa raffica si
-        fondono in una, che parte quando il ciclo degli eventi riprende: lo
-        stesso caso scende a pochi centesimi di secondo.
-
-        Chi ha bisogno del numero esatto *subito* non legge l'etichetta:
-        chiama checked_differences(), che conta per davvero (vedi _export_sql).
-        """
-        if not self._conteggio_differito.isActive():
-            # start() su un timer gia' attivo lo ferma e lo riavvia: in una
-            # raffica da centomila righe quel lavoro inutile si vede.
-            self._conteggio_differito.start()
 
     def _set_all_checked(self, checked: bool):
         """Spunta o libera le righe *visibili*.
@@ -612,35 +778,22 @@ class ResultsTab(QtWidgets.QWidget):
         n'erano dodici: il filtro e' il sottoinsieme su cui si sta
         lavorando, non una lente che lascia agire su tutto il resto.
         """
-        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
-        root = self.tree.invisibleRootItem()
-        # Zittito l'albero: qui sappiamo gia' che il conteggio va rifatto, e
-        # lasciar passare un segnale per riga vuol dire centomila chiamate in
-        # Python per niente (misurato su 100.000 righe: 5,5 s contro 1,2 s,
-        # che e' quanto ci mette Qt a propagare le spunte da sola).
-        self.tree.blockSignals(True)
+        self.modello.spunta_tutto(checked)
+
+    def _azzera_filtri(self) -> None:
+        """Un confronto nuovo arriva senza filtri addosso."""
+        for widget in (self.filter_input, *self.bottoni_direzione.values()):
+            widget.blockSignals(True)
         try:
-            self._spunta_visibili(root, state)
+            self.filter_input.clear()
+            for bottone in self.bottoni_direzione.values():
+                bottone.setChecked(False)
         finally:
-            self.tree.blockSignals(False)
-        self._update_sql_button_text()
+            for widget in (self.filter_input, *self.bottoni_direzione.values()):
+                widget.blockSignals(False)
+        self._filtro_differito.stop()
 
-    def _spunta_visibili(self, root, state) -> None:
-        for i in range(root.childCount()):
-            sezione = root.child(i)
-            if sezione.isHidden():
-                continue
-            visibili = [sezione.child(j) for j in range(sezione.childCount())
-                        if not sezione.child(j).isHidden()]
-            if len(visibili) == sezione.childCount():
-                # Nessun filtro su questa sezione: una chiamata sola, e'
-                # Qt a propagarla ai figli (molto piu' rapido dal C++).
-                sezione.setCheckState(0, state)
-                continue
-            for figlio in visibili:
-                figlio.setCheckState(0, state)
-
-    def _filtro_cambiato(self, _testo=None):
+    def _filtro_cambiato(self, _ignorato=None):
         """Filtra subito se l'albero e' piccolo, altrimenti a digitazione finita.
 
         Su poche righe la scansione e' impercettibile e aspettare sarebbe
@@ -654,31 +807,25 @@ class ResultsTab(QtWidgets.QWidget):
             self._filtro_differito.start()
 
     def _apply_filter(self, text: str | None = None):
-        needle = (self.filter_input.text() if text is None else text).strip().lower()
-        root = self.tree.invisibleRootItem()
-        visibili = 0
-        for i in range(root.childCount()):
-            section = root.child(i)
-            visible_children = 0
-            for j in range(section.childCount()):
-                child = section.child(j)
-                match = (needle in child.text(COL_OGGETTO).lower()
-                         or needle in child.text(COL_DETTAGLIO).lower())
-                child.setHidden(bool(needle) and not match)
-                visible_children += 0 if child.isHidden() else 1
-            section.setHidden(bool(needle) and visible_children == 0)
-            visibili += visible_children
-        self._aggiorna_visibili(visibili)
-        self._update_sql_button_text()
+        """Manda al modello cosa si vuole vedere, e riapre quello che serve."""
+        testo = (self.filter_input.text() if text is None else text).strip().lower()
+        direzioni = frozenset(simbolo for simbolo, bottone
+                              in self.bottoni_direzione.items() if bottone.isChecked())
+        tipi = frozenset(filter(None, [self.tipo_combo.currentData() or ""]))
+        self.modello.imposta_filtro(Filtro(testo, direzioni, tipi))
+        self._espandi_predefinito()
+        self._aggiorna_conteggi()
 
-    def _aggiorna_visibili(self, visibili: int) -> None:
-        """Dice quante righe il filtro sta mostrando, e quante ce ne sono.
+    def _aggiorna_conteggi(self) -> None:
+        """Il numero sul pulsante SQL e quante righe il filtro sta mostrando.
 
-        Senza questo, un filtro attivo non si vedeva da nessuna parte se non
-        guardando l'albero: il numero sul pulsante di export sembrava
+        Senza il secondo, un filtro attivo non si vedeva da nessuna parte se
+        non guardando l'albero: il numero sul pulsante di export sembrava
         riferirsi a tutto il confronto.
         """
-        if visibili >= self._righe_totali:
+        self._update_sql_button_text()
+        visibili = self.modello.quante_visibili()
+        if self._diff is None or visibili >= self._righe_totali:
             self.visibili_label.setText("")
             return
         self.visibili_label.setText(
@@ -690,21 +837,22 @@ class ResultsTab(QtWidgets.QWidget):
         Le righe che il filtro nasconde non contano: quello che si esporta
         deve essere quello che si vede. Vedi _set_all_checked.
         """
-        result = []
-        root = self.tree.invisibleRootItem()
-        for i in range(root.childCount()):
-            section = root.child(i)
-            if section.isHidden():
-                continue
-            for j in range(section.childCount()):
-                child = section.child(j)
-                if child.isHidden():
-                    continue
-                if child.checkState(0) == Qt.CheckState.Checked:
-                    diff = child.data(0, DIFF_ROLE)
-                    if diff is not None:
-                        result.append(diff)
-        return result
+        return self.modello.spuntate()
+
+    def _ritinge_icone(self) -> None:
+        """Le icone sono bitmap: cambiando tema vanno ridisegnate del colore
+        nuovo, come fa la finestra principale con le sue."""
+        for bottone in (self.espandi_button, self.comprimi_button,
+                        self.dettaglio_button):
+            bottone.setIcon(qta.icon(bottone.property("icona"),
+                                     color=theme.colore_icone()))
+
+    def aggiorna_tema(self):
+        """Ricolora righe e icone quando si cambia tema a caldo."""
+        self._ritinge_icone()
+        if self._diff is None:
+            return
+        self.modello.aggiorna_colori(theme.colori_diff())
 
     # --- export -----------------------------------------------------------
 
@@ -749,16 +897,60 @@ class ResultsTab(QtWidgets.QWidget):
         self.stato_label.setText(messaggio)
 
     def _set_buttons_enabled(self, enabled: bool):
-        self.export_excel_button.setEnabled(enabled)
-        self.export_sql_button.setEnabled(enabled)
-        self.accept_button.setEnabled(enabled)
-        self.select_all_button.setEnabled(enabled)
-        self.select_none_button.setEnabled(enabled)
+        for bottone in (self.export_excel_button, self.export_sql_button,
+                        self.accept_button, self.select_all_button,
+                        self.select_none_button, self.espandi_button,
+                        self.comprimi_button):
+            bottone.setEnabled(enabled)
         self._update_sql_button_text()
 
     def _update_sql_button_text(self):
-        count = len(self.checked_differences()) if self._diff is not None else 0
+        count = self.modello.quante_spuntate() if self._diff is not None else 0
         self.export_sql_button.setText(self.tr("Esporta SQL ({0} selezionati)").format(count))
+
+
+def _bottone_icona(nome: str, suggerimento: str, azione) -> QtWidgets.QToolButton:
+    """Un comando largo quanto la sua icona.
+
+    I simboli tipografici (⊞ ⊟ ▤) qui non vanno: non tutti i caratteri di
+    sistema li hanno, e dove mancano si vede un rettangolo vuoto. Le icone
+    sono le stesse della finestra principale, e seguono il tema.
+    """
+    bottone = _bottone_compatto("", suggerimento, azione)
+    bottone.setProperty("icona", nome)
+    bottone.setIcon(qta.icon(nome, color=theme.colore_icone()))
+    return bottone
+
+
+def _ultima_foglia(nodo):
+    """La foglia piu' in basso dentro un nodo, scendendo per gli ultimi figli."""
+    while not nodo.e_foglia:
+        if not nodo.figli_visibili:
+            return None
+        nodo = nodo.figli_visibili[-1]
+    return nodo
+
+
+def _bottone_compatto(testo: str, suggerimento: str, azione) -> QtWidgets.QToolButton:
+    """Un comando largo come il suo simbolo.
+
+    Il nome accessibile non e' un extra: un lettore di schermo che incontra
+    "⊞" annuncia "⊞", e il simbolo da solo non dice cosa fa il pulsante.
+    """
+    bottone = QtWidgets.QToolButton()
+    bottone.setText(testo)
+    bottone.setToolTip(suggerimento)
+    bottone.setAccessibleName(suggerimento)
+    if azione is not None:
+        bottone.clicked.connect(azione)
+    return bottone
+
+
+def _separatore() -> QtWidgets.QFrame:
+    linea = QtWidgets.QFrame()
+    linea.setFrameShape(QtWidgets.QFrame.Shape.VLine)
+    linea.setProperty("ruolo", "separatore_verticale")
+    return linea
 
 
 def _pastiglia(testo: str) -> QtWidgets.QLabel:

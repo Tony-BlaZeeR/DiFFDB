@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from diffdb.diff_DB import compare_environments  # noqa: E402
 from diffdb.qt import Qt, QtWidgets  # noqa: E402
-from diffdb.results_tab import DIFF_ROLE, ResultsTab  # noqa: E402
+from diffdb.results_model import COL_OGGETTO, DIFF_ROLE  # noqa: E402
+from diffdb.results_tab import ResultsTab  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -45,17 +46,29 @@ def _tab(app, **callbacks):
     return ResultsTab(**callbacks)
 
 
+def _sezioni(tab):
+    """Le intestazioni di primo livello, lette dal modello."""
+    modello = tab.modello
+    return [modello.index(r, COL_OGGETTO).data() for r in range(modello.rowCount())]
+
+
+def _foglie(tab):
+    """Le differenze che l'albero sta mostrando, in ordine di comparsa.
+
+    Dalla 1.6.0 le righe non sono piu' item della vista: chiederle al modello
+    e' anche il modo in cui le legge la vista stessa.
+    """
+    return tab.modello.foglie_visibili()
+
+
 def test_albero_raggruppa_per_categoria(app, diff):
     tab = _tab(app)
     tab.show_result(diff)
 
-    root = tab.tree.invisibleRootItem()
     # solo le sezioni non vuote compaiono: qui Tabelle (tabella + colonna mancanti)
-    intestazioni = [root.child(i).text(0) for i in range(root.childCount())]
-    assert any("Tabelle" in t for t in intestazioni)
+    assert any("Tabelle" in intestazione for intestazione in _sezioni(tab))
     # il numero totale di foglie corrisponde al numero di differenze
-    foglie = sum(root.child(i).childCount() for i in range(root.childCount()))
-    assert foglie == len(diff.all)
+    assert len(_foglie(tab)) == len(diff.all)
 
 
 def test_tutte_le_voci_partono_selezionate(app, diff):
@@ -79,13 +92,8 @@ def test_filtro_nasconde_le_voci_non_corrispondenti(app, diff):
     tab.show_result(diff)
 
     tab.filter_input.setText("ordini")
-    root = tab.tree.invisibleRootItem()
-    visibili = [
-        root.child(i).child(j).text(0)
-        for i in range(root.childCount())
-        for j in range(root.child(i).childCount())
-        if not root.child(i).child(j).isHidden()
-    ]
+
+    visibili = [nodo.etichetta for nodo in _foglie(tab)]
     assert visibili and all("ordini" in v.lower() for v in visibili)
 
 
@@ -104,11 +112,11 @@ def test_export_sql_manda_solo_i_selezionati(app, diff):
     tab = _tab(app, on_export_sql=lambda d, totali=None: ricevuti.append((d, totali)))
     tab.show_result(diff)
 
-    # tengo selezionata solo la prima foglia
+    # tengo selezionata solo la prima foglia, per la strada che percorre la
+    # vista quando si clicca una casella
     tab._set_all_checked(False)
-    root = tab.tree.invisibleRootItem()
-    prima_foglia = root.child(0).child(0)
-    prima_foglia.setCheckState(0, Qt.CheckState.Checked)
+    prima = tab.modello.indice_di(_foglie(tab)[0])
+    tab.modello.setData(prima, Qt.CheckState.Checked.value, Qt.ItemDataRole.CheckStateRole)
 
     tab._export_sql()
     assert len(ricevuti) == 1
@@ -148,11 +156,14 @@ def _diff_con_n_differenze(n):
 
 
 def test_l_albero_regge_decine_di_migliaia_di_righe(app):
-    """QTreeWidgetItem(parent, ...) chiamato una riga alla volta e' quadratico
-    in Qt: ogni inserimento ricalcola qualcosa sui fratelli esistenti. Prima
-    di questo test, 100.000 differenze impiegavano circa 7.6 secondi su una
-    macchina da sviluppo; con gli item costruiti senza genitore e attaccati
-    tutti insieme (addChildren), lo stesso caso ne impiega circa 1.
+    """Riempire l'albero deve restare lineare nel numero di differenze.
+
+    Con gli item della vista lo era diventato a fatica: QTreeWidgetItem
+    attaccato uno alla volta e' quadratico in Qt (ogni inserimento ricalcola
+    qualcosa sui fratelli), e 100.000 differenze costavano 7,6 secondi finche'
+    non sono stati costruiti senza genitore e attaccati in blocco. Dalla
+    1.6.0 la vista non costruisce piu' niente: il modello mette in piedi i
+    nodi e Qt chiede solo le righe che disegna.
 
     La soglia qui sotto e' larga apposta: un runner di CI condiviso e' piu'
     lento e piu' incostante di una macchina da sviluppo (misurato: la stessa
@@ -179,14 +190,14 @@ def test_le_righe_costruite_in_massa_sono_corrette_come_prima(app):
     diff = _diff_con_n_differenze(50)
     tab.show_result(diff)
 
-    sezione = tab.tree.invisibleRootItem().child(0)
-    assert sezione.childCount() == 50
+    sezione = tab.modello.index(0, COL_OGGETTO)
+    assert tab.modello.rowCount(sezione) == 50
 
-    riga = sezione.child(0)
-    assert riga.checkState(0) == Qt.CheckState.Checked
-    assert riga.text(0) == "tabella_0.col_0"
-    assert riga.data(0, DIFF_ROLE) is not None
-    assert riga.data(0, DIFF_ROLE).name == "tabella_0"
+    riga = tab.modello.index(0, COL_OGGETTO, sezione)
+    assert riga.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+    assert riga.data() == "tabella_0.col_0"
+    assert riga.data(DIFF_ROLE) is not None
+    assert riga.data(DIFF_ROLE).name == "tabella_0"
 
     assert len(tab.checked_differences()) == 50
 
@@ -199,12 +210,7 @@ def _con_filtro(app, n, testo):
     tab = _tab(app)
     tab.show_result(_diff_con_n_differenze(n))
     tab._apply_filter(testo)
-    root = tab.tree.invisibleRootItem()
-    visibili = [root.child(i).child(j)
-                for i in range(root.childCount())
-                for j in range(root.child(i).childCount())
-                if not root.child(i).child(j).isHidden()]
-    return tab, visibili
+    return tab, _foglie(tab)
 
 
 def test_seleziona_tutto_non_spunta_le_righe_nascoste(app):
@@ -219,7 +225,7 @@ def test_seleziona_tutto_non_spunta_le_righe_nascoste(app):
 
     scelte = tab.checked_differences()
     assert len(scelte) == len(visibili)
-    nomi_visibili = {v.text(0) for v in visibili}
+    nomi_visibili = {v.etichetta for v in visibili}
     assert {f"{d.name}.{d.column}" for d in scelte} == nomi_visibili
 
 
@@ -252,15 +258,15 @@ def test_su_molte_righe_il_filtro_aspetta_la_fine_della_digitazione(app):
     tab = _tab(app)
     tab.show_result(_diff_con_n_differenze(SOGLIA_FILTRO_DIFFERITO + 1000))
 
+    quante = tab.modello.quante_visibili()
     tab.filter_input.setText("tabella_7.")
-    prima_foglia = tab.tree.invisibleRootItem().child(0).child(0)
     assert tab._filtro_differito.isActive()
-    assert not prima_foglia.isHidden()       # ancora niente, si sta digitando
+    assert tab.modello.quante_visibili() == quante   # ancora niente, si sta digitando
 
     scaduto = time.monotonic() + 3.0
-    while prima_foglia.isHidden() is False and time.monotonic() < scaduto:
+    while tab.modello.quante_visibili() == quante and time.monotonic() < scaduto:
         app.processEvents()
-    assert prima_foglia.isHidden()           # a digitazione finita, filtra
+    assert tab.modello.quante_visibili() < quante    # a digitazione finita, filtra
 
 
 def test_sotto_la_soglia_il_filtro_e_immediato(app):
@@ -269,6 +275,6 @@ def test_sotto_la_soglia_il_filtro_e_immediato(app):
     tab.show_result(_diff_con_n_differenze(50))
 
     tab.filter_input.setText("tabella_7.")
-    prima_foglia = tab.tree.invisibleRootItem().child(0).child(0)
-    assert prima_foglia.isHidden()
+
+    assert tab.modello.quante_visibili() < 50
     assert not tab._filtro_differito.isActive()

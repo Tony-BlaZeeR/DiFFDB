@@ -391,6 +391,8 @@ exports nothing.
 | `Ctrl+I` | Invert the direction |
 | `F5` | Repeat the comparison |
 | `Ctrl+F` | Go to the results filter |
+| `Ctrl+D` | Open or close the detail panel |
+| `Alt+Down` / `Alt+Up` | Next / previous difference |
 | `Ctrl+E` / `Ctrl+S` | Export Excel / SQL |
 
 **Screen readers.** Icon-only buttons have an accessible name that includes the
@@ -448,10 +450,14 @@ colours stay readable. Preferences are saved and restored on restart.
    Under each dropdown appear dialect, host and schema: swapping staging with
    production is one click, and the name alone is not enough to prevent it.
 4. **Results** — at the top how many differences, in which direction and how they
-   break down by category. Below, the grouped tree with a colour per direction
-   (missing here / missing there / different). Filter by name, tick the entries you
-   care about and export: *Excel* for the whole report, *SQL* only for the selected
-   differences.
+   break down by category. Below, the tree: section, object, differences, with a
+   colour and a symbol per direction (missing here / missing there / different).
+   The differences of one table sit under a single row that says how many they are
+   and which way they go, so on a large comparison you scroll the list of objects
+   touched instead of thousands of rows. Filter by name, direction or type, sort by
+   clicking a header, tick the entries you care about and export: *Excel* for the
+   whole report, *SQL* only for the selected differences. What the filter hides is
+   not exported.
 
 The comparison runs on a separate thread: the window stays responsive even on large
 schemas. Nothing is written to disk until you press *Export*.
@@ -547,6 +553,20 @@ vulnerability in a dependency of this project was found (and closed).
 CI also produces an **SBOM** (CycloneDX) as an artifact: corporate security asks for
 it before approving adoption, and generating it afterwards costs much more than now.
 
+### Test databases on your machine (Docker)
+
+The four engines in containers, plus SQLite, with two environments already
+populated and eleven deliberate differences: for trying the app by hand on real
+schemas, and for running the integration tests, which are skipped without a
+database.
+
+```sh
+cd docker && docker compose up -d      # the servers
+python tools/ambienti_prova.py         # the two environments on every reachable dialect
+```
+
+Full instructions, environment variables and fixes in [`docker/README.md`](docker/README.md).
+
 ### Integration tests (on the real engines)
 
 The unit tests run on SQLite: fast, but they say nothing about the other four
@@ -636,8 +656,11 @@ would not know which one to remove.
 | `diffdb/log.py` | File logging, with passwords masked |
 | `diffdb/i18n.py`, `diffdb/preferences.py` | Interface language and preferences |
 | `diffdb/translations/`, `tools/traduzioni.py` | Translation catalogs and their regeneration |
+| `docker/`, `tools/ambienti_prova.py` | Test databases on your machine and the two environments to compare |
+| `tools/schermata_risultati.py` | Regenerates the README screenshot from a real comparison |
 | `diffdb/home_tab.py`, `diffdb/choose_tab.py` | Home screen and environment selection |
-| `diffdb/results_tab.py` | Results tab: summary, tree, filter, selective export |
+| `diffdb/results_tab.py` | Results tab: summary, tree, filters, detail, selective export |
+| `diffdb/results_model.py` | The tree's data: grouping, filters, sorting, ticks |
 | `diffdb/report.py` | Writing Excel and scripts (used by GUI and CLI) |
 | `diffdb/worker.py` | Comparison off the GUI thread |
 | `diffdb/qt.py` | Single point of access to Qt and loading of the `.ui` files |

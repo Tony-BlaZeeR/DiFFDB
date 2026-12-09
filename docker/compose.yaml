@@ -1,0 +1,93 @@
+# I quattro motori che DiFFDB sa confrontare, in locale.
+#
+#     cd docker
+#     docker compose up -d                       tutti e quattro
+#     docker compose up -d postgres mysql mssql  senza Oracle, che e' il piu' pesante
+#     docker compose down                        spegne, i dati restano
+#     docker compose down -v                     spegne e cancella anche i dati
+#
+# Le immagini sono le stesse che usa la CI (.github/workflows/ci.yml): quello
+# che passa qui passa anche la'. Il quinto dialetto, SQLite, e' un file e non
+# ha bisogno di nessun server; lo crea `tools/ambienti_prova.py` insieme agli
+# altri.
+#
+# Dopo che sono partiti, i due ambienti da confrontare si creano con:
+#
+#     python tools/ambienti_prova.py
+#
+# La password e' una sola per tutti e quattro, ed e' scritta qui in chiaro:
+# sono database usa e getta su questa macchina, e averne una sola vuol dire
+# una variabile d'ambiente sola da impostare. Deve restare questa anche se
+# sembra inutilmente complicata: SQL Server rifiuta le password senza
+# maiuscola, cifra e simbolo, e tenerle allineate evita quattro varianti.
+#
+# Le porte sono legate a 127.0.0.1 di proposito. Senza quel prefisso Docker
+# le pubblica su tutte le interfacce, e un database con una password nota
+# diventa raggiungibile da chiunque sia sulla stessa rete (il wifi di un bar,
+# la LAN dell'ufficio). Per arrivarci da un'altra macchina si toglie, ma
+# consapevolmente.
+
+name: diffdb-prova
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: diffdb-postgres
+    environment:
+      POSTGRES_PASSWORD: "DiffDB_pw1!"
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql:
+    image: mysql:8
+    container_name: diffdb-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: "DiffDB_pw1!"
+    ports: ["127.0.0.1:3306:3306"]
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"DiffDB_pw1!\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: diffdb-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "DiffDB_pw1!"
+      # Developer: gratuita per sviluppo e test, non per produzione.
+      MSSQL_PID: Developer
+    ports: ["127.0.0.1:1433:1433"]
+    volumes: ["mssql:/var/opt/mssql"]
+    # Niente healthcheck: dalla 2022 l'immagine non porta piu' sqlcmd, e non
+    # c'e' nessun altro client dentro con cui interrogare il server. Che sia
+    # pronto lo scopre `tools/ambienti_prova.py`, che riprova finche' risponde.
+    # Vuole almeno 2 GB di memoria: sotto, parte e muore dopo qualche secondo.
+
+  oracle:
+    # "faststart" e' la stessa immagine con il database gia' creato dentro:
+    # parte in un paio di minuti invece di dieci. Pesa circa 2 GB.
+    image: gvenzl/oracle-free:23-slim-faststart
+    container_name: diffdb-oracle
+    environment:
+      ORACLE_PASSWORD: "DiffDB_pw1!"
+    ports: ["127.0.0.1:1521:1521"]
+    volumes: ["oracle:/opt/oracle/oradata"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      retries: 40
+
+volumes:
+  postgres:
+  mysql:
+  mssql:
+  oracle:
