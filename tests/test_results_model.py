@@ -381,3 +381,16 @@ def test_il_filtro_cerca_comunque_nel_nome_intero(app):
     modello.imposta_filtro(Filtro(testo="clienti.col_1"))
 
     assert [n.etichetta for n in modello.foglie_visibili()] == ["clienti.col_1"]
+
+
+def test_una_differenza_sola_non_si_scrive_al_plurale(app):
+    """"1 differenze" si legge come un errore del programma, ed e' la prima
+    riga che si guarda aprendo una sezione."""
+    diff = _diff([_colonna_mancante("clienti", "email")],
+                 [Difference("view", "v", MISSING, missing_in="PROD")])
+    modello = _modello(diff)
+
+    conteggi = [modello.index(r, COL_DIFFERENZA).data()
+                for r in range(modello.rowCount())]
+
+    assert conteggi == ["1 differenza", "1 differenza"]

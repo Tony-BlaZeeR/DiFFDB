@@ -1216,28 +1216,33 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation>Function</translation>
     </message>
     <message>
-        <location filename="../results_model.py" line="396"/>
+        <location filename="../results_model.py" line="402"/>
+        <source>1 differenza</source>
+        <translation>1 difference</translation>
+    </message>
+    <message>
+        <location filename="../results_model.py" line="403"/>
         <source>{0} differenze</source>
         <translation>{0} differences</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="802"/>
+        <location filename="../results_tab.py" line="807"/>
         <source>{0} di {1} mostrate</source>
         <translation>{0} of {1} shown</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="833"/>
+        <location filename="../results_tab.py" line="838"/>
         <source>Niente da accettare</source>
         <translation>Nothing to accept</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="847"/>
+        <location filename="../results_tab.py" line="852"/>
         <source>Niente da esportare</source>
         <translation>Nothing to export</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="834"/>
-        <location filename="../results_tab.py" line="848"/>
+        <location filename="../results_tab.py" line="839"/>
+        <location filename="../results_tab.py" line="853"/>
         <source>Spunta almeno una differenza.</source>
         <translation>Tick at least one difference.</translation>
     </message>
@@ -1268,7 +1273,7 @@ They will no longer show in the next comparisons, until they change. The choice 
         <translation>Missing in {0}</translation>
     </message>
     <message>
-        <location filename="../results_tab.py" line="879"/>
+        <location filename="../results_tab.py" line="884"/>
         <source>Esporta SQL ({0} selezionati)</source>
         <translation>Export SQL ({0} selected)</translation>
     </message>

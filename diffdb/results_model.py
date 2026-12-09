@@ -392,6 +392,13 @@ class ModelloRisultati(QtCore.QAbstractItemModel):
         if colonna == COL_OGGETTO:
             return nodo.etichetta
         if colonna == COL_DIFFERENZA:
+            # Due stringhe invece del plurale di Qt: il meccanismo dei
+            # numerusform vale la pena dove le forme sono tre o quattro, non
+            # dove italiano e inglese si comportano uguale. "1 differenze" si
+            # legge come un errore del programma, ed e' la prima riga che si
+            # guarda aprendo una sezione.
+            if nodo.visibili == 1:
+                return QtCore.QCoreApplication.translate("ResultsTab", "1 differenza")
             return QtCore.QCoreApplication.translate(
                 "ResultsTab", "{0} differenze").format(nodo.visibili)
         if colonna == COL_DETTAGLIO and nodo.livello > 1:
