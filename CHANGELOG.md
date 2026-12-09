@@ -9,6 +9,63 @@ prodotti in passato ne sono affetti**, invece di doverli sospettare tutti.
 
 ## [Non rilasciato]
 
+Lavoro in corso per la 1.6.0: l'albero dei risultati. La segnalazione da cui
+parte e' "quando l'applicativo fa grandi confronti si deve scorrere molto".
+Era vero: 850 differenze erano 850 righe tutte allo stesso livello, e per
+sapere quali tabelle fossero toccate bisognava percorrerle una per una.
+
+### Aggiunto
+
+- **Le differenze di uno stesso oggetto stanno sotto una riga sola.**
+  L'albero ha tre livelli - sezione, oggetto, differenze - e un oggetto con
+  una differenza sola non diventa un gruppo, perche' una riga da aprire che
+  ne contiene una e' solo un clic in piu'. Su un confronto da 848 differenze
+  si scorrono 68 righe invece di 848, e ogni gruppo dice quante ne contiene e
+  in che verso (`-> 9  != 5`) senza bisogno di aprirlo. Sotto le 200
+  differenze l'albero parte tutto aperto, come prima: li' il raggruppamento
+  aiuta poco.
+- **Filtri per verso e per tipo di oggetto**, accanto a quello di testo. "Cosa
+  manca in produzione" era la domanda piu' frequente davanti a un confronto
+  grande e si poteva solo leggere le frecce una per una. I tre interruttori
+  (`<-`, `->`, `!=`) si combinano con il menu dei tipi, che elenca i tipi
+  trovati davvero in quel confronto e non tutti quelli possibili.
+- **Ordinamento cliccando l'intestazione di una colonna.** Si ordina dentro
+  ogni genitore, non globalmente: le sezioni restano sezioni e le differenze
+  restano attaccate al loro oggetto. Un terzo clic torna all'ordine dello
+  schema, che e' quello in cui il confronto le ha trovate.
+- **Pannello del dettaglio** (Ctrl+D), accanto all'albero. La colonna
+  "Dettaglio" tronca e lascia il resto al suggerimento del mouse: per la
+  definizione di una vista o un vincolo CHECK lungo non basta, e passare il
+  mouse su cento righe per leggerle non e' un modo di lavorare. Resta aperto
+  o chiuso come lo si lascia.
+- **Alt+Giu' e Alt+Su' passano da una differenza all'altra**, saltando le
+  intestazioni e aprendo i gruppi chiusi invece di scavalcarli. Piu' due
+  comandi per aprire e chiudere tutti i gruppi insieme.
+- L'apertura di un gruppo e' animata: su un albero a tre livelli dice da dove
+  arrivano le righe comparse.
+
+### Cambiato
+
+- **I dati dell'albero stanno in un modello** (`diffdb/results_model.py`), non
+  piu' dentro gli item della vista. Non e' un riordino di cortesia: filtrare
+  per tre criteri, raggruppare e ordinare dentro gli item avrebbe voluto dire
+  scrivere ogni cosa due volte, una per i dati e una per il ridisegno, ed e'
+  da quel groviglio che venivano i blocchi corretti nella 1.5.1. Di
+  conseguenza il numero dei selezionati e' un contatore invece che una
+  scansione: spuntare una sezione da 3.000 righe aggiorna il pulsante una
+  volta sola, e non e' piu' possibile riscrivere il codice in modo che ricada
+  nel comportamento quadratico.
+- **Dentro un gruppo la riga non ripete il nome dell'oggetto**: sotto
+  "anagrafica_clienti" si legge "codice_fiscale", non
+  "anagrafica_clienti.codice_fiscale". Il filtro continua a cercare nel nome
+  intero.
+- **Le larghezze iniziali delle colonne sono proporzioni fisse** invece di
+  essere misurate sul contenuto. Il contenuto sbagliava in due modi opposti:
+  la definizione di una vista chiedeva 1.500 pixel per il "Dettaglio" e
+  schiacciava tutto il resto al minimo leggibile, mentre una colonna che in
+  quel momento mostrava solo intestazioni di gruppo ne chiedeva dodici. Quello
+  che si trascina a mano resta salvato come prima.
+
 ## [1.5.1] - 2026-12-08
 
 Nessuna differenza viene letta o scritta in modo diverso: questa versione
