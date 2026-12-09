@@ -7,12 +7,12 @@ La versione conta piu' del solito, qui: ogni script generato la porta in testa.
 Quando esce una correzione al generatore, e' quello che dice **quali script
 prodotti in passato ne sono affetti**, invece di doverli sospettare tutti.
 
-## [Non rilasciato]
+## [1.6.0] - 2026-12-10
 
-Lavoro in corso per la 1.6.0: l'albero dei risultati. La segnalazione da cui
-parte e' "quando l'applicativo fa grandi confronti si deve scorrere molto".
-Era vero: 850 differenze erano 850 righe tutte allo stesso livello, e per
-sapere quali tabelle fossero toccate bisognava percorrerle una per una.
+L'albero dei risultati. La segnalazione da cui parte e' "quando l'applicativo
+fa grandi confronti si deve scorrere molto". Era vero: 850 differenze erano
+850 righe tutte allo stesso livello, e per sapere quali tabelle fossero
+toccate bisognava percorrerle una per una.
 
 ### Aggiunto
 
@@ -43,6 +43,12 @@ sapere quali tabelle fossero toccate bisognava percorrerle una per una.
   comandi per aprire e chiudere tutti i gruppi insieme.
 - L'apertura di un gruppo e' animata: su un albero a tre livelli dice da dove
   arrivano le righe comparse.
+- **Database di prova in locale** (`docker/`, `tools/ambienti_prova.py`): i
+  quattro motori nelle stesse immagini della CI, piu' SQLite, con due ambienti
+  popolati e undici differenze volute. Serve per provare l'applicazione su
+  schemi veri senza toccare le connessioni di lavoro, e per far girare in
+  locale i test di integrazione, che senza database vengono saltati. Prima gli
+  unici motori veri erano quelli della CI, cioe' si scopriva a cose fatte.
 
 ### Cambiato
 
@@ -65,6 +71,18 @@ sapere quali tabelle fossero toccate bisognava percorrerle una per una.
   schiacciava tutto il resto al minimo leggibile, mentre una colonna che in
   quel momento mostrava solo intestazioni di gruppo ne chiedeva dodici. Quello
   che si trascina a mano resta salvato come prima.
+
+### Corretto
+
+- **Un gruppo con una differenza sola diceva "1 differenze".** E' la prima
+  riga che si legge aprendo una sezione, e si legge come un errore del
+  programma. Ora sono due frasi distinte, anche in inglese.
+- **Il suggerimento degli interruttori del verso diceva "Mostra solo questo
+  verso"**, che non dice ne' quale verso ne' che cosa sia un verso. Ora nomina
+  l'ambiente: "Mostra solo quello che manca in PROD". Finche' un confronto non
+  e' stato fatto parla del primo e del secondo ambiente, e dopo un confronto
+  senza differenze i nomi vengono aggiornati invece di restare quelli di
+  prima.
 
 ## [1.5.1] - 2026-12-08
 
