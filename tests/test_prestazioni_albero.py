@@ -1,10 +1,13 @@
 """Guardia sulle prestazioni dell'albero dei risultati.
 
 Nella 1.5.0 ogni riga spuntata faceva ricontare tutte le righe: spuntare una
-sezione da 5.000 differenze costava 19 secondi di finestra bloccata. Le
-soglie sono larghe apposta (un runner di CI e' piu' lento e piu' incostante
-di una macchina da sviluppo); la versione rotta non passerebbe comunque
-vicino: su 20.000 righe ci metteva circa cinque minuti.
+sezione da 5.000 differenze costava 19 secondi di finestra bloccata. Dalla
+1.6.0 il conto non si rifa' affatto, e' un contatore nel modello, e queste
+prove tengono chiusa la porta da cui rientrerebbe.
+
+Le soglie sono larghe apposta (un runner di CI e' piu' lento e piu'
+incostante di una macchina da sviluppo); la versione rotta non passerebbe
+comunque vicino: su 20.000 righe ci metteva circa cinque minuti.
 """
 
 import os
@@ -20,6 +23,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from diffdb.diff_DB import MISSING, Difference, DiffResult  # noqa: E402
 from diffdb.qt import Qt, QtWidgets  # noqa: E402
+from diffdb.results_model import COL_OGGETTO  # noqa: E402
 from diffdb.results_tab import ResultsTab  # noqa: E402
 from diffdb.schema_snapshot import Snapshot  # noqa: E402
 
@@ -55,24 +59,26 @@ def test_seleziona_tutto_su_ventimila_righe_non_congela(app):
     assert len(tab.checked_differences()) == 20_000
 
 
-def test_il_conteggio_si_rifa_una_volta_per_raffica(app, monkeypatch):
-    """Spuntare una sezione cambia migliaia di righe: un conteggio, non mille.
-
-    E' la strada che percorre l'utente quando clicca la casella di una
-    sezione: la propagazione ai figli arriva da Qt, una riga per volta, e
-    non si puo' zittire come in _set_all_checked.
-    """
+def test_spuntare_una_sezione_aggiorna_il_conteggio_una_volta(app):
+    """E' la strada che percorre l'utente quando clicca la casella di una
+    sezione. Prima la propagazione arrivava da Qt una riga per volta e ogni
+    riga faceva ricontare l'albero; adesso cambia un contatore e parte un
+    segnale solo, percio' il numero sul pulsante non costa niente."""
     tab = ResultsTab()
     tab.show_result(_diff_con(3000))
 
-    conteggi = []
-    vero = tab.checked_differences
-    monkeypatch.setattr(tab, "checked_differences",
-                        lambda: (conteggi.append(1), vero())[1])
+    segnali = []
+    tab.modello.spunte_cambiate.connect(lambda: segnali.append(1))
 
-    sezione = tab.tree.invisibleRootItem().child(0)
-    sezione.setCheckState(0, Qt.CheckState.Unchecked)
+    sezione = tab.modello.index(0, COL_OGGETTO)
+    inizio = time.perf_counter()
+    tab.modello.setData(sezione, Qt.CheckState.Unchecked.value,
+                        Qt.ItemDataRole.CheckStateRole)
     app.processEvents()
+    durata = time.perf_counter() - inizio
 
-    assert conteggi, "il conteggio non e' stato rifatto affatto"
-    assert len(conteggi) <= 2, f"{len(conteggi)} conteggi per una sola raffica"
+    assert segnali, "il conteggio non e' stato rifatto affatto"
+    assert len(segnali) == 1, f"{len(segnali)} aggiornamenti per un clic"
+    assert durata < 2.0, f"una sezione da 3.000 righe: {durata:.2f}s"
+    assert tab.checked_differences() == []
+    assert "0" in tab.export_sql_button.text()

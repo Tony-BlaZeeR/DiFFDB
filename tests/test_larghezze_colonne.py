@@ -94,14 +94,14 @@ def test_larghezze_assurde_si_ignorano(impostazioni_isolate):
 
 def test_tutte_le_colonne_sono_trascinabili(app, impostazioni_isolate, diff):
     """Compresa l'ultima: in Stretch Qt non la fa ridimensionare."""
-    from diffdb.results_tab import ResultsTab
+    from diffdb.results_tab import QUANTE_COLONNE, ResultsTab
 
     tab = ResultsTab()
     tab.show_result(diff)
     intestazione = tab.tree.header()
 
     assert not intestazione.stretchLastSection()
-    for colonna in range(tab.tree.columnCount()):
+    for colonna in range(QUANTE_COLONNE):
         assert (intestazione.sectionResizeMode(colonna)
                 == QtWidgets.QHeaderView.ResizeMode.Interactive), colonna
 
@@ -120,13 +120,18 @@ def test_un_nuovo_confronto_non_azzera_le_larghezze(app, impostazioni_isolate, d
 
 
 def test_quello_che_trascina_l_utente_viene_salvato(app, impostazioni_isolate, diff):
-    from diffdb.results_tab import COL_OGGETTO, NOME_COLONNE, ResultsTab
+    from diffdb.results_tab import (
+        COL_OGGETTO,
+        NOME_COLONNE,
+        QUANTE_COLONNE,
+        ResultsTab,
+    )
 
     tab = ResultsTab()
     tab.show_result(diff)
     tab.tree.setColumnWidth(COL_OGGETTO, 277)
 
-    salvate = preferences.larghezze_colonne(NOME_COLONNE, tab.tree.columnCount())
+    salvate = preferences.larghezze_colonne(NOME_COLONNE, QUANTE_COLONNE)
     assert salvate is not None
     assert salvate[COL_OGGETTO] == 277
 
@@ -138,7 +143,13 @@ def test_alla_riapertura_si_riprendono_le_proporzioni(app, impostazioni_isolate,
     necessariamente larga come quella dell'altra volta, e rimettere i pixel
     di allora lascerebbe un vuoto a destra o farebbe sforare.
     """
-    from diffdb.results_tab import COL_DETTAGLIO, COL_OGGETTO, NOME_COLONNE, ResultsTab
+    from diffdb.results_tab import (
+        COL_DETTAGLIO,
+        COL_OGGETTO,
+        NOME_COLONNE,
+        QUANTE_COLONNE,
+        ResultsTab,
+    )
 
     salvate = [250, 120, 130, 90, 90, 400]
     preferences.imposta_larghezze_colonne(NOME_COLONNE, salvate)
@@ -150,7 +161,7 @@ def test_alla_riapertura_si_riprendono_le_proporzioni(app, impostazioni_isolate,
     tab.show_result(diff)
     app.processEvents()
 
-    larghezze = [tab.tree.columnWidth(c) for c in range(tab.tree.columnCount())]
+    larghezze = [tab.tree.columnWidth(c) for c in range(QUANTE_COLONNE)]
     # L'ordine di grandezza salvato va rispettato: il dettaglio e' la piu'
     # larga, l'oggetto la seconda.
     assert larghezze[COL_DETTAGLIO] == max(larghezze)
@@ -219,7 +230,11 @@ def test_le_larghezze_delle_connessioni_si_ricordano(app, impostazioni_isolate):
 # sopravvive al ridimensionamento.
 
 def _vuoto_a_destra(albero):
-    larghezze = sum(albero.columnWidth(c) for c in range(albero.columnCount()))
+    # Quante colonne: l'albero dei risultati e' una QTreeView (le colonne le
+    # conta il suo header, non lui), la tabella delle connessioni una
+    # QTableWidget.
+    quante = albero.header().count() if hasattr(albero, "header") else albero.columnCount()
+    larghezze = sum(albero.columnWidth(c) for c in range(quante))
     return albero.viewport().width() - larghezze
 
 
@@ -245,7 +260,7 @@ def test_la_regolazione_a_mano_sopravvive_al_ridimensionamento(
         app, impostazioni_isolate, diff):
     """Stringo una colonna, allargo la finestra: deve restare la piu'
     stretta, non tornare come prima."""
-    from diffdb.results_tab import COL_OGGETTO, ResultsTab
+    from diffdb.results_tab import COL_OGGETTO, QUANTE_COLONNE, ResultsTab
 
     tab = ResultsTab()
     tab.resize(1200, 500)
@@ -260,7 +275,7 @@ def test_la_regolazione_a_mano_sopravvive_al_ridimensionamento(
 
     tab.resize(1800, 500)
     app.processEvents()
-    larghezze = [tab.tree.columnWidth(c) for c in range(tab.tree.columnCount())]
+    larghezze = [tab.tree.columnWidth(c) for c in range(QUANTE_COLONNE)]
     assert larghezze[COL_OGGETTO] == min(larghezze)
     tab.close()
 

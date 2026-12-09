@@ -189,10 +189,8 @@ def tab_con_risultati(app, tmp_path):
 
 
 def _foglie(tab):
-    radice = tab.tree.invisibleRootItem()
-    return [radice.child(i).child(j)
-            for i in range(radice.childCount())
-            for j in range(radice.child(i).childCount())]
+    """Le differenze mostrate. Dalla 1.6.0 stanno nel modello, non negli item."""
+    return tab.modello.foglie_visibili()
 
 
 def test_ogni_riga_porta_un_simbolo_oltre_al_colore(tab_con_risultati):
@@ -209,8 +207,9 @@ def test_ogni_riga_porta_un_simbolo_oltre_al_colore(tab_con_risultati):
     assert foglie
 
     for foglia in foglie:
-        simbolo = foglia.text(COL_DIFFERENZA)
-        assert simbolo[0] in simboli, f"riga senza simbolo: {simbolo!r}"
+        testo = tab_con_risultati.modello.indice_di(foglia).siblingAtColumn(
+            COL_DIFFERENZA).data()
+        assert testo[0] in simboli, f"riga senza simbolo: {testo!r}"
 
 
 def test_i_simboli_distinguono_le_tre_direzioni(tab_con_risultati):
@@ -222,7 +221,8 @@ def test_i_simboli_distinguono_le_tre_direzioni(tab_con_risultati):
         SIMBOLO_MANCA_NEL_SECONDO,
     )
 
-    trovati = {foglia.text(COL_DIFFERENZA)[0]
+    modello = tab_con_risultati.modello
+    trovati = {modello.indice_di(foglia).siblingAtColumn(COL_DIFFERENZA).data()[0]
                for foglia in _foglie(tab_con_risultati)}
     assert trovati == {SIMBOLO_MANCA_NEL_PRIMO, SIMBOLO_MANCA_NEL_SECONDO, SIMBOLO_DIVERSO}
 
@@ -236,8 +236,11 @@ def test_la_legenda_spiega_i_simboli(tab_con_risultati):
 
 
 def test_il_dettaglio_troncato_resta_leggibile_nel_tooltip(tab_con_risultati):
+    from diffdb.qt import Qt
+
+    modello = tab_con_risultati.modello
     for foglia in _foglie(tab_con_risultati):
-        assert foglia.toolTip(0)
+        assert modello.indice_di(foglia).data(Qt.ItemDataRole.ToolTipRole)
 
 
 # --- lettori di schermo -----------------------------------------------------
@@ -291,7 +294,19 @@ def test_le_scorciatoie_della_scheda_risultati_esistono(app, tmp_path):
 
     tab = ResultsTab()
     sequenze = {s.key().toString() for s in tab.findChildren(QtGui.QShortcut)}
-    assert {"Ctrl+F", "Ctrl+E", "Ctrl+S"} <= sequenze
+    assert {"Ctrl+F", "Ctrl+E", "Ctrl+S", "Ctrl+D", "Alt+Down", "Alt+Up"} <= sequenze
+
+
+def test_i_comandi_a_simbolo_dell_albero_hanno_un_nome(app):
+    """Un lettore di schermo che incontra "⊞" annuncia "⊞"."""
+    from diffdb.results_tab import ResultsTab
+
+    tab = ResultsTab()
+    simbolici = [tab.espandi_button, tab.comprimi_button, tab.dettaglio_button,
+                 *tab.bottoni_direzione.values()]
+    for bottone in simbolici:
+        assert bottone.accessibleName(), bottone.text()
+        assert bottone.toolTip()
 
 
 def test_le_scorciatoie_valgono_solo_nella_loro_scheda(app):

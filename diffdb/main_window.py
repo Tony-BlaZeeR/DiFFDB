@@ -40,8 +40,8 @@ logger = logging.getLogger(__name__)
 
 
 def _icon_color() -> str:
-    """Colore delle icone qtawesome: segue il tema attivo."""
-    return theme.corrente().get("text2", "#A9B7C6")
+    """Colore delle icone qtawesome: segue il tema attivo (vedi theme)."""
+    return theme.colore_icone()
 
 
 TAB_HOME, TAB_CONFIGURAZIONE, TAB_SCELTA, TAB_RISULTATI = range(4)
