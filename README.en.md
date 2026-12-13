@@ -525,6 +525,38 @@ For the Windows icon you need an `.ico` (optional):
 python -c "from PIL import Image; Image.open('images/logo.png').save('images/logo.ico')"
 ```
 
+### Publishing to PyPI
+
+The `Pubblicazione su PyPI` job uploads the wheel and sdist **already checked
+by the "Wheel e sdist" job**, not a fresh rebuild: what gets published is what
+was tested. It runs only on a tag, and only if the repository variable
+`PUBLISH_TO_PYPI` is `true` - the same way signing runs only when it finds its
+secrets. Until you set it, a tag behaves exactly as before.
+
+That switch is not ceremony. **A version published to PyPI cannot be replaced
+or re-uploaded**: if it goes out wrong, the only fix is to burn the number and
+publish the next one. For the same reason the job waits for `build`: a tag is
+one release, and publishing to PyPI while the binaries fail to build would
+leave the two halves out of step, with the irreversible one already done.
+
+One-time setup:
+
+| Where | What is needed |
+| --- | --- |
+| PyPI | An account with 2FA, and a trusted publisher for the project: owner `Tony-BlaZeeR`, repository `DiFFDB`, workflow `ci.yml`, environment `pypi`. Register it as a *pending publisher* before the first upload, since the project does not exist yet |
+| GitHub | The `pypi` environment in the repository settings (same name declared on PyPI), and the `PUBLISH_TO_PYPI` variable set to `true` |
+
+Trusted publishing uses OIDC: the job asks GitHub for a token and PyPI
+recognises it. **No secret is stored in the repository**, so there is nothing
+to rotate and nothing that can leak from a log.
+
+Before the first run it is worth trying [TestPyPI](https://test.pypi.org/), a
+separate instance with its own account and its own trusted publisher: add
+`repository-url` to the publish step and check that the page reads well. The
+links in the Italian README are absolute on purpose - PyPI does not resolve
+relative paths, and with the old ones the page would have shown three broken
+images.
+
 ## Tests
 
 ```sh

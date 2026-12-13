@@ -1,4 +1,4 @@
-<p align="center"><img src="diffdb/images/logo_badge.png" width="104" alt="DiFFDB"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Tony-BlaZeeR/DiFFDB/main/diffdb/images/logo_badge.png" width="104" alt="DiFFDB"></p>
 
 <p align="center">
   <a href="https://github.com/Tony-BlaZeeR/DiFFDB/actions/workflows/ci.yml"><img src="https://github.com/Tony-BlaZeeR/DiFFDB/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -9,7 +9,7 @@
 
 # DiFFDB
 
-> 🇮🇹 Italiano — [🇬🇧 English](README.en.md)
+> 🇮🇹 Italiano — [🇬🇧 English](https://github.com/Tony-BlaZeeR/DiFFDB/blob/main/README.en.md)
 
 Confronta la **struttura** di due database che dovrebbero avere lo stesso schema
 (sviluppo, collaudo, produzione), mostra le differenze e genera lo script SQL per
@@ -17,16 +17,16 @@ allinearli. Con interfaccia grafica e con una CLI da mettere in pipeline.
 
 ## Schermate
 
-<p align="center"><img src="docs/images/results.png" width="840" alt="Scheda Risultati: le differenze tra PRE e PROD"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Tony-BlaZeeR/DiFFDB/main/docs/images/results.png" width="840" alt="Scheda Risultati: le differenze tra PRE e PROD"></p>
 
 <p align="center"><em>Le differenze tra due ambienti, raggruppate e colorate: cosa manca e dove, tipi e vincoli diversi. Spunti le voci e generi lo script SQL di allineamento.</em></p>
 
 Due varianti grafiche (Moderna / Retro), tema chiaro e scuro, colore d'accento
 personalizzabile — e cambiano a caldo:
 
-<p align="center"><img src="docs/images/themes.gif" width="760" alt="Le combinazioni di variante e tema"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Tony-BlaZeeR/DiFFDB/main/docs/images/themes.gif" width="760" alt="Le combinazioni di variante e tema"></p>
 
-<p align="center"><img src="docs/images/connections.png" width="760" alt="Gestione delle connessioni"><br><sub>Connessioni: le password stanno nel portachiavi del sistema, mai nel file.</sub></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Tony-BlaZeeR/DiFFDB/main/docs/images/connections.png" width="760" alt="Gestione delle connessioni"><br><sub>Connessioni: le password stanno nel portachiavi del sistema, mai nel file.</sub></p>
 
 ## Cosa rileva
 
@@ -530,6 +530,39 @@ Per l'icona su Windows serve un `.ico` (opzionale):
 python -c "from PIL import Image; Image.open('images/logo.png').save('images/logo.ico')"
 ```
 
+### Pubblicazione su PyPI
+
+Il job `Pubblicazione su PyPI` carica il wheel e l'sdist **gia' verificati dal
+job "Wheel e sdist"**, non una copia ricostruita: si pubblica quello che e'
+stato provato. Parte solo su un tag e solo se la variabile di repository
+`PUBLISH_TO_PYPI` vale `true`, cosi' come la firma parte solo se trova i suoi
+segreti: finche' non la imposti, un tag si comporta esattamente come prima.
+
+L'interruttore non e' prudenza di maniera. **Su PyPI una versione pubblicata
+non si sostituisce e non si ricarica**: se esce sbagliata, l'unico rimedio e'
+bruciare il numero e pubblicare quella dopo. Per lo stesso motivo il job
+aspetta `build`: un tag e' un rilascio solo, e pubblicare su PyPI mentre i
+binari non si costruiscono lascerebbe le due meta' disallineate, con quella
+irreversibile gia' fatta.
+
+Serve configurare, una volta sola:
+
+| Dove | Cosa serve |
+| --- | --- |
+| PyPI | Un account con 2FA, e un *trusted publisher* per il progetto: proprietario `Tony-BlaZeeR`, repository `DiFFDB`, workflow `ci.yml`, environment `pypi`. Prima della prima pubblicazione si registra come *pending publisher*, perche' il progetto ancora non esiste |
+| GitHub | L'environment `pypi` nelle impostazioni del repository (lo stesso nome dichiarato su PyPI), e la variabile `PUBLISH_TO_PYPI` a `true` |
+
+Il trusted publishing usa OIDC: il job chiede un token a GitHub e PyPI lo
+riconosce. **Nel repository non finisce nessun segreto**, quindi non c'e'
+niente da ruotare e niente che possa trapelare da un log.
+
+Prima della prima volta conviene provare su
+[TestPyPI](https://test.pypi.org/), che e' un'istanza separata con un suo
+account e un suo trusted publisher: si aggiunge `repository-url` al passo di
+pubblicazione e si verifica che la pagina sia leggibile. I collegamenti nel
+README sono assoluti apposta: PyPI non risolve i percorsi relativi, e con
+quelli di prima la pagina avrebbe mostrato tre immagini rotte.
+
 ## Test
 
 ```sh
@@ -571,7 +604,7 @@ cd docker && docker compose up -d      # i server
 python tools/ambienti_prova.py         # i due ambienti su ogni dialetto raggiungibile
 ```
 
-Istruzioni per esteso, variabili d'ambiente e rimedi in [`docker/README.md`](docker/README.md).
+Istruzioni per esteso, variabili d'ambiente e rimedi in [`docker/README.md`](https://github.com/Tony-BlaZeeR/DiFFDB/blob/main/docker/README.md).
 
 ### Test di integrazione (sui motori veri)
 
@@ -684,13 +717,13 @@ PostgreSQL non saprebbe quale togliere.
 ## Contribuire
 
 Come partire, cosa far girare prima di una pull request e le decisioni di
-progetto che conviene conoscere: [CONTRIBUTING.md](CONTRIBUTING.md).
+progetto che conviene conoscere: [CONTRIBUTING.md](https://github.com/Tony-BlaZeeR/DiFFDB/blob/main/CONTRIBUTING.md).
 
 Per segnalare una vulnerabilita' (**non** con una issue pubblica), i privilegi
 minimi che servono a DiFFDB e cosa fa davvero con i tuoi database:
-[SECURITY.md](SECURITY.md).
+[SECURITY.md](https://github.com/Tony-BlaZeeR/DiFFDB/blob/main/SECURITY.md).
 
-Le modifiche versione per versione: [CHANGELOG.md](CHANGELOG.md).
+Le modifiche versione per versione: [CHANGELOG.md](https://github.com/Tony-BlaZeeR/DiFFDB/blob/main/CHANGELOG.md).
 
 ## Licenza
 

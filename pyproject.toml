@@ -59,7 +59,10 @@ diffdb = "diffdb.cli:main"
 diffdb-gui = "diffdb.app:main"
 
 [project.urls]
+Homepage = "https://github.com/Tony-BlaZeeR/DiFFDB"
 Repository = "https://github.com/Tony-BlaZeeR/DiFFDB"
+Changelog = "https://github.com/Tony-BlaZeeR/DiFFDB/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Tony-BlaZeeR/DiFFDB/issues"
 
 [tool.hatch.version]
 path = "diffdb/__init__.py"

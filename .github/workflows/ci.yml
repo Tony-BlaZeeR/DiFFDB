@@ -476,3 +476,38 @@ jobs:
         with:
           files: release/*
           generate_release_notes: true
+
+  pypi:
+    name: Pubblicazione su PyPI
+    # Solo al tag, e solo se il repository lo chiede: su PyPI una versione
+    # pubblicata non si sostituisce e non si ricarica, quindi un caricamento
+    # per sbaglio brucia il numero di versione. La variabile fa da
+    # interruttore come per la firma: finche' non e' impostata il job non
+    # parte, e un tag si comporta esattamente come prima.
+    if: startsWith(github.ref, 'refs/tags/') && vars.PUBLISH_TO_PYPI == 'true'
+    # Dopo build, come la release: un tag e' un rilascio solo, e pubblicare su
+    # PyPI mentre i binari non si costruiscono lascerebbe le due meta' del
+    # rilascio disallineate, con quella irreversibile gia' fatta.
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/diffdb
+    permissions:
+      # L'unico permesso necessario: il token OIDC con cui PyPI riconosce
+      # questo workflow (trusted publishing). Nessun token API da tenere nel
+      # repository, quindi niente da ruotare e niente da far trapelare.
+      id-token: write
+    steps:
+      # Il wheel e l'sdist sono quelli che il job "Wheel e sdist" ha gia'
+      # verificato - risorse dentro e comando funzionante: si pubblica quello
+      # che e' stato provato, non una copia ricostruita adesso.
+      - uses: actions/download-artifact@v4
+        with:
+          name: diffdb-pacchetto
+          path: dist
+
+      - name: Cosa si sta per pubblicare
+        run: ls -l dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
