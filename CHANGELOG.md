@@ -7,6 +7,42 @@ La versione conta piu' del solito, qui: ogni script generato la porta in testa.
 Quando esce una correzione al generatore, e' quello che dice **quali script
 prodotti in passato ne sono affetti**, invece di doverli sospettare tutti.
 
+## [Non rilasciato]
+
+Lavoro in corso per la 1.6.1: le dimensioni dell'interfaccia. E' la seconda
+meta' della segnalazione da cui e' nata la 1.6.0 - "renderla piu' piccola".
+L'albero ha tolto lo scorrimento, non lo spazio: restavano i margini larghi di
+ogni riquadro e un minimo di finestra che su uno schermo piccolo non si poteva
+stringere.
+
+### Aggiunto
+
+- **Ingrandimento dell'interfaccia** a passi fissi (80%, 90%, 100%, 110%, 125%,
+  150%), dalla scheda Configurazione o con `Ctrl++`, `Ctrl+-` e `Ctrl+0`. Passi
+  invece di una percentuale libera: cosi' due macchine configurate "al 110%"
+  mostrano davvero la stessa cosa, e la tastiera arriva sempre sugli stessi
+  valori.
+- **Modalita' compatta**, che stringe lo spazio intorno ai contenuti **senza
+  rimpicciolire il testo**: sono due esigenze diverse, e chi vuole piu' righe
+  per schermata non sempre vuole anche caratteri piu' piccoli. L'albero dei
+  risultati passa da 26 a 20 pixel di riga, cioe' da 16 a 21 righe per
+  schermata; con l'ingrandimento all'80% si arriva a 24.
+
+### Cambiato
+
+- **Il minimo della finestra segue l'ingrandimento.** Era fisso a 800x500: chi
+  rimpiccioliva l'interfaccia per starci dentro su uno schermo piccolo trovava
+  poi la finestra che non si stringeva oltre. All'80% il minimo diventa 640x400,
+  e comunque mai piu' dello schermo disponibile - al 150% il minimo teorico
+  supererebbe l'altezza di parecchi portatili.
+- **Le misure dei fogli di stile si riscalano al volo**, invece di diventare
+  altrettanti segnaposto: i due QSS hanno una trentina di valori in px, e
+  tenerli allineati a mano fra due fogli sarebbe stato un lavoro ricorrente.
+  Le righe degli elenchi si stringono piu' del resto, perche' un bottone con il
+  40% del margine diventa difficile da colpire e una riga no; larghezze e
+  altezze delle caselle di spunta non si stringono affatto, che sono bersagli
+  da cliccare.
+
 ## [1.6.0] - 2026-12-10
 
 L'albero dei risultati. La segnalazione da cui parte e' "quando l'applicativo

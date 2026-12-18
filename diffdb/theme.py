@@ -122,6 +122,56 @@ RETRO_CHIARO = {
     **FONTS_RETRO,
 }
 
+# --- densita' e zoom ----------------------------------------------------------
+# Il colore sta nei token, le misure no: i due QSS hanno i px scritti dentro.
+# Invece di trasformarli in altrettanti segnaposto - una trentina di valori, da
+# tenere allineati a mano fra due fogli - le misure si riscalano sul foglio gia'
+# riempito, subito prima di applicarlo. Una regola sola, e i QSS restano
+# leggibili come sono.
+
+DENSITA_NORMALE = "normale"
+DENSITA_COMPATTA = "compatta"
+
+# Quanto si stringe lo spazio in modalita' compatta. A 0.7 un bottone passa da
+# 8px di respiro verticale a 6: si stringe senza diventare difficile da colpire.
+FATTORE_COMPATTA = 0.7
+
+# Le righe degli elenchi si stringono molto di piu', ed e' li' che la densita'
+# paga: con il solo 0.7 l'albero dei risultati passava da 26 a 24 pixel di riga,
+# cioe' due righe guadagnate per schermata - niente, per una modalita' che si
+# chiama "compatta". A 0.4 la riga scende a 20px e le righe visibili passano da
+# 16 a 20. Un bottone al 40% di margine diventerebbe difficile da colpire, una
+# riga di elenco no: resta alta quanto il testo che contiene.
+FATTORE_COMPATTA_RIGHE = 0.4
+
+# I selettori a cui si applica il fattore stretto: righe di alberi e tabelle, e
+# le intestazioni di colonna che stanno sopra di loro.
+_RIGHE = ("::item", "QHeaderView::section")
+
+# Passi discreti invece di una percentuale libera: cosi' Ctrl+ e Ctrl- arrivano
+# sempre sugli stessi valori, e due macchine configurate "al 110%" mostrano
+# davvero la stessa cosa.
+ZOOM_PASSI = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5)
+ZOOM_PREDEFINITO = 1.0
+CORPO_BASE = 10          # il corpo del font dell'applicazione a zoom 1.0
+
+# Le proprieta' il cui valore in px e' *spazio*: solo queste si stringono anche
+# in compatta. Larghezze e altezze no, di proposito: nei due fogli servono a
+# dimensionare le caselle di spunta, le barre di scorrimento e la maniglia di
+# ridimensionamento, cioe' bersagli da cliccare. Rimpicciolirli per densita'
+# renderebbe l'interfaccia meno usabile, non piu' compatta.
+_SPAZIO = frozenset((
+    "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+    "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
+    "spacing",
+))
+
+_PX = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)px")
+_DICHIARAZIONE = re.compile(r"([a-zA-Z-]+)\s*:([^;{}]*)")
+# I QSS di Qt sono piatti - nessuna regola dentro un'altra - quindi "tutto quello
+# che non e' una graffa, poi un blocco fra graffe" basta a isolare una regola.
+_REGOLA = re.compile(r"([^{}]*)\{([^{}]*)\}")
+
 # Alias storico (test e codice che importavano RETRO).
 RETRO = RETRO_SCURO
 
@@ -139,6 +189,8 @@ _TAVOLOZZE = {
 # (colori del diff, wordmark a gradiente, cornici TUI del retro).
 _corrente: dict = MODERNA_SCURO
 _variante_corrente: str = VARIANTE_MODERNA
+_zoom_corrente: float = ZOOM_PREDEFINITO
+_densita_corrente: str = DENSITA_NORMALE
 _font_caricati = False
 
 
@@ -248,15 +300,71 @@ def _personalizza_accento(token: dict, retro: bool, chiaro: bool, accento: str) 
     return nuovo
 
 
+def passo_zoom(valore: float) -> float:
+    """Il passo di zoom piu' vicino al valore dato.
+
+    Serve sia all'avvio, per non fidarsi di quello che c'e' nel .ini, sia dopo
+    un cambio di ZOOM_PASSI: un valore vecchio fuori elenco viene riportato
+    dentro invece di far apparire un'interfaccia a una misura che non e' piu'
+    prevista.
+    """
+    try:
+        valore = float(valore)
+    except (TypeError, ValueError):
+        return ZOOM_PREDEFINITO
+    return min(ZOOM_PASSI, key=lambda passo: abs(passo - valore))
+
+
+def _scala_px(valore: str, fattore: float) -> str:
+    """Riscala le misure in px dentro il valore di una dichiarazione.
+
+    Lo zero resta zero: in QSS `height: 0` azzera una freccia della barra di
+    scorrimento, e trasformarlo in 1px la farebbe ricomparire. Tutto il resto
+    non scende sotto 1px, cosi' un separatore da 1px rimpicciolito non sparisce.
+    """
+    def sostituisci(m: re.Match) -> str:
+        n = float(m.group(1))
+        if n == 0:
+            return "0px"
+        return f"{max(1, round(n * fattore))}px"
+    return _PX.sub(sostituisci, valore)
+
+
+def _metriche(foglio: str, zoom: float, compatta: bool) -> str:
+    """Riscala il foglio di stile gia' riempito: zoom su tutto, densita' sul
+    solo spazio (vedi _SPAZIO), piu' stretta sulle righe degli elenchi."""
+    if zoom == 1.0 and not compatta:
+        return foglio
+
+    def regola(m: re.Match) -> str:
+        selettore, corpo = m.group(1), m.group(2)
+        stretto = compatta and any(s in selettore for s in _RIGHE)
+        compressione = FATTORE_COMPATTA_RIGHE if stretto else FATTORE_COMPATTA
+
+        def dichiarazione(d: re.Match) -> str:
+            nome, valore = d.group(1).lower(), d.group(2)
+            if "px" not in valore:
+                return d.group(0)
+            fattore = zoom * compressione if compatta and nome in _SPAZIO else zoom
+            return f"{d.group(1)}:{_scala_px(valore, fattore)}"
+
+        return f"{selettore}{{{_DICHIARAZIONE.sub(dichiarazione, corpo)}}}"
+
+    return _REGOLA.sub(regola, foglio)
+
+
 def applica(app: QtWidgets.QApplication, variante: str = VARIANTE_MODERNA,
-            tema: str = TEMA_SCURO, accento: str | None = None) -> dict:
+            tema: str = TEMA_SCURO, accento: str | None = None,
+            zoom: float = ZOOM_PREDEFINITO,
+            densita: str = DENSITA_NORMALE) -> dict:
     """Carica i font (la prima volta), riempie il QSS della variante e lo applica.
 
     `accento` e' un colore #RRGGBB scelto dall'utente; None o il verde di default
-    lascia la tavolozza cosi' com'e'. Ritorna i token in uso, per chi deve
-    colorare a mano (scheda Risultati).
+    lascia la tavolozza cosi' com'e'. `zoom` e' uno dei ZOOM_PASSI e scala corpo
+    del testo e misure; `densita` stringe lo spazio senza toccare il testo.
+    Ritorna i token in uso, per chi deve colorare a mano (scheda Risultati).
     """
-    global _corrente, _variante_corrente
+    global _corrente, _variante_corrente, _zoom_corrente, _densita_corrente
     carica_font()
     token = dict(_tavolozza(variante, tema))
     if accento and accento.upper() != ACCENTO_PREDEFINITO.upper():
@@ -265,18 +373,41 @@ def applica(app: QtWidgets.QApplication, variante: str = VARIANTE_MODERNA,
     foglio = VARIANTE_RETRO if variante == VARIANTE_RETRO else VARIANTE_MODERNA
     template = _leggi(resource_path("styles", f"{foglio}.qss"))
     try:
-        app.setStyleSheet(template.format_map(token))
+        riempito = template.format_map(token)
     except KeyError as exc:
         logger.error("Token mancante nel QSS %s: %s", foglio, exc)
         raise
-    app.setFont(QtGui.QFont(token["font_ui"], 10))
+    zoom = passo_zoom(zoom)
+    app.setStyleSheet(_metriche(riempito, zoom, densita == DENSITA_COMPATTA))
+    # Il corpo dell'applicazione segue lo zoom: i QSS fissano il font-size solo
+    # dove serve, tutto il resto eredita da qui.
+    app.setFont(QtGui.QFont(token["font_ui"], max(6, round(CORPO_BASE * zoom))))
     _corrente = token
     _variante_corrente = variante
+    _zoom_corrente = zoom
+    _densita_corrente = densita
     return token
 
 
 def variante_attiva() -> str:
     return _variante_corrente
+
+
+def zoom_attivo() -> float:
+    return _zoom_corrente
+
+
+def densita_attiva() -> str:
+    return _densita_corrente
+
+
+def scala(px: int) -> int:
+    """Una misura in px riportata allo zoom attivo.
+
+    Per le poche dimensioni fissate nel codice invece che nel QSS: senza questa,
+    a zoom 150% resterebbero della misura di prima accanto a tutto il resto
+    cresciuto."""
+    return max(1, round(px * _zoom_corrente))
 
 
 def e_retro() -> bool:

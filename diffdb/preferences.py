@@ -7,6 +7,7 @@ continua a funzionare.
 """
 
 
+from diffdb import theme
 from diffdb.paths import config_dir
 from diffdb.qt import QtCore
 
@@ -15,6 +16,8 @@ NOME_FILE = "diffdb.ini"
 CHIAVE_LINGUA = "interfaccia/lingua"
 CHIAVE_VARIANTE = "interfaccia/variante"
 CHIAVE_TEMA = "interfaccia/tema"
+CHIAVE_ZOOM = "interfaccia/zoom"
+CHIAVE_DENSITA = "interfaccia/densita"
 CHIAVE_CARTELLA_OUTPUT = "percorsi/cartella_output"
 
 # Dimensione e posizione in chiaro invece del blob di saveGeometry(): su una
@@ -208,6 +211,31 @@ def imposta_ultimo_confronto(riferimento: str, da_allineare: str, differenze: in
     valori.setValue(f"{CHIAVE_ULTIMO_CONFRONTO}/differenze", int(differenze))
     valori.setValue(f"{CHIAVE_ULTIMO_CONFRONTO}/quando", quando)
     valori.sync()
+
+
+def zoom() -> float:
+    """Ingrandimento dell'interfaccia, uno dei theme.ZOOM_PASSI.
+
+    Il valore che arriva dal .ini passa comunque da passo_zoom: il file e'
+    scritto a mano piu' spesso di quanto si creda, ed e' anche quello che
+    riporta dentro l'elenco un valore salvato da una versione precedente.
+    """
+    return theme.passo_zoom(impostazioni().value(CHIAVE_ZOOM, theme.ZOOM_PREDEFINITO))
+
+
+def imposta_zoom(valore: float) -> None:
+    impostazioni().setValue(CHIAVE_ZOOM, theme.passo_zoom(valore))
+
+
+def densita() -> str:
+    """'normale' o 'compatta': quanto spazio si lascia intorno ai contenuti."""
+    valore = str(impostazioni().value(CHIAVE_DENSITA, theme.DENSITA_NORMALE)).lower()
+    return valore if valore in (theme.DENSITA_NORMALE, theme.DENSITA_COMPATTA) \
+        else theme.DENSITA_NORMALE
+
+
+def imposta_densita(nome: str) -> None:
+    impostazioni().setValue(CHIAVE_DENSITA, nome)
 
 
 def cartella_output(predefinita: str = "") -> str:

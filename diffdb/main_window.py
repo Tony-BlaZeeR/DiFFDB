@@ -117,6 +117,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._cursore_bordo = None
         self._filtro_bordi_attivo = False
         self._sto_sistemando_conn = False
+        self._pastiglie_colore = []
         self._proporzioni_conn = None
         self._upd_thread = None
         self._upd_worker = None
@@ -133,7 +134,7 @@ class MainWindow(QtWidgets.QMainWindow):
         bind_children(self.centralWidget(), self)
         # Solo il minimo: il .ui dichiarava minimo e massimo uguali, e la finestra
         # non si poteva ridimensionare — con un albero a cinque colonne era un problema.
-        self.setMinimumSize(MINIMO_LARGHEZZA, MINIMO_ALTEZZA)
+        self._applica_minimo()
         self.resize(self._ui.size())
 
         # Lo stile e' dell'applicazione (vedi app.py / theme.applica), cosi' vale
@@ -182,6 +183,15 @@ class MainWindow(QtWidgets.QMainWindow):
 
         aggiorna = QtGui.QShortcut(QtGui.QKeySequence("F5"), self)
         aggiorna.activated.connect(self.start_comparison)
+
+        # Ingrandimento: le stesse combinazioni dei browser, perche' sono quelle
+        # che la gente prova per prima. Ctrl+= e Ctrl++ sono lo stesso tasto su
+        # tastiere diverse, e vanno registrate tutte e due; Ctrl+0 torna al 100%.
+        for sequenza, passo in (("Ctrl+=", 1), ("Ctrl++", 1), ("Ctrl+-", -1)):
+            scorciatoia = QtGui.QShortcut(QtGui.QKeySequence(sequenza), self)
+            scorciatoia.activated.connect(lambda p=passo: self._cambia_zoom(p))
+        azzera = QtGui.QShortcut(QtGui.QKeySequence("Ctrl+0"), self)
+        azzera.activated.connect(self._azzera_zoom)
 
     # --- accesso ai tab ---------------------------------------------------
 
@@ -664,11 +674,57 @@ class MainWindow(QtWidgets.QMainWindow):
         preferences.imposta_accento(preferences.ACCENTO_PREDEFINITO)
         self._applica_tema()
 
+    # --- dimensioni: ingrandimento e densita' ------------------------------
+
+    def _cambia_zoom(self, passo: int):
+        """Un passo avanti o indietro nell'elenco degli ingrandimenti."""
+        passi = theme.ZOOM_PASSI
+        indice = passi.index(preferences.zoom()) + passo
+        nuovo = passi[min(len(passi) - 1, max(0, indice))]
+        if nuovo != preferences.zoom():
+            preferences.imposta_zoom(nuovo)
+            self._applica_tema()
+
+    def _azzera_zoom(self):
+        preferences.imposta_zoom(theme.ZOOM_PREDEFINITO)
+        self._applica_tema()
+
+    def _zoom_dal_menu(self):
+        preferences.imposta_zoom(self.zoom_combo.currentData())
+        self._applica_tema()
+
+    def _cambia_densita(self, compatta: bool):
+        preferences.imposta_densita(
+            theme.DENSITA_COMPATTA if compatta else theme.DENSITA_NORMALE)
+        self._applica_tema()
+
+    def _aggiorna_controlli_dimensioni(self):
+        """Riporta menu e casella su quello che e' in vigore.
+
+        Serve perche' lo zoom si cambia anche da tastiera: senza questo il menu
+        continuerebbe a dire 100% mentre l'interfaccia e' al 125%."""
+        combo = getattr(self, "zoom_combo", None)
+        if combo is not None:
+            indice = combo.findData(preferences.zoom())
+            if indice >= 0 and indice != combo.currentIndex():
+                with QtCore.QSignalBlocker(combo):
+                    combo.setCurrentIndex(indice)
+        casella = getattr(self, "compatta_check", None)
+        if casella is not None:
+            compatta = preferences.densita() == theme.DENSITA_COMPATTA
+            if casella.isChecked() != compatta:
+                with QtCore.QSignalBlocker(casella):
+                    casella.setChecked(compatta)
+
     def _applica_tema(self):
         """Riapplica la tavolozza all'applicazione e ricolora cio' che sta nel codice."""
         app = QtWidgets.QApplication.instance()
-        theme.applica(app, preferences.variante(), preferences.tema(), preferences.accento())
+        theme.applica(app, preferences.variante(), preferences.tema(), preferences.accento(),
+                      preferences.zoom(), preferences.densita())
         self._aggiorna_icone_tema()
+        self._aggiorna_controlli_dimensioni()
+        self._ridimensiona_pastiglie()
+        self._applica_minimo()
         self._recolor_tab_icons()
         self.refresh_conn_table()          # le icone matita/cestino sono colorate a mano
         self.results_tab.aggiorna_tema()   # i colori delle direzioni del diff
@@ -892,14 +948,67 @@ class MainWindow(QtWidgets.QMainWindow):
         riga.addWidget(ripristina)
         riga.addStretch()
 
+        # Seconda riga: dimensioni dell'interfaccia. Sta a parte perche' la
+        # prima e' gia' piena fra lingua, pastiglie dei colori e selettore.
+        riga2 = QtWidgets.QHBoxLayout()
+        riga2.addWidget(QtWidgets.QLabel(self.tr("Dimensioni:"), tab_config))
+
+        self.zoom_combo = QtWidgets.QComboBox(tab_config)
+        for passo in theme.ZOOM_PASSI:
+            self.zoom_combo.addItem(f"{round(passo * 100)}%", passo)
+        self.zoom_combo.setToolTip(
+            self.tr("Ingrandisce o rimpicciolisce tutta l'interfaccia "
+                    "(Ctrl+ e Ctrl-, Ctrl+0 per tornare al 100%)"))
+        self.zoom_combo.currentIndexChanged.connect(self._zoom_dal_menu)
+        riga2.addWidget(self.zoom_combo)
+        riga2.addSpacing(24)
+
+        self.compatta_check = QtWidgets.QCheckBox(self.tr("Compatta"), tab_config)
+        self.compatta_check.setToolTip(self.tr(
+            "Stringe lo spazio intorno ai contenuti senza rimpicciolire il testo: "
+            "su uno schermo piccolo ci stanno piu' righe"))
+        self.compatta_check.toggled.connect(self._cambia_densita)
+        riga2.addWidget(self.compatta_check)
+        riga2.addStretch()
+
+        self._aggiorna_controlli_dimensioni()
+
         layout.addWidget(separatore)
         layout.addWidget(intestazione)
         layout.addLayout(riga)
+        layout.addLayout(riga2)
+
+    def _applica_minimo(self):
+        """Il minimo della finestra segue l'ingrandimento.
+
+        Era fisso a 800x500: al 100% e' giusto, ma chi rimpicciolisce
+        l'interfaccia lo fa proprio per starci dentro su uno schermo piccolo, e
+        trovava la finestra che non si stringeva oltre. A 80% il minimo diventa
+        640x400. Non oltre lo schermo, pero': al 150% il minimo teorico
+        supererebbe l'altezza di un portatile e la finestra non si potrebbe piu'
+        rimpicciolire affatto."""
+        larghezza, altezza = theme.scala(MINIMO_LARGHEZZA), theme.scala(MINIMO_ALTEZZA)
+        schermo = self.screen() or QtWidgets.QApplication.primaryScreen()
+        if schermo is not None:
+            disponibile = schermo.availableGeometry()
+            larghezza = min(larghezza, disponibile.width())
+            altezza = min(altezza, disponibile.height())
+        self.setMinimumSize(larghezza, altezza)
+
+    def _ridimensiona_pastiglie(self):
+        """I quadratini dei colori e la maniglia hanno una misura fissata nel
+        codice, non nel QSS: senza questo resterebbero della stessa misura
+        mentre tutto il resto cresce."""
+        for pulsante in getattr(self, "_pastiglie_colore", ()):
+            pulsante.setFixedSize(theme.scala(22), theme.scala(22))
+        if getattr(self, "size_grip", None) is not None:
+            self.size_grip.setFixedSize(theme.scala(16), theme.scala(16))
 
     def _pastiglia_preset(self, colore: str, parent) -> QtWidgets.QPushButton:
         """Quadratino cliccabile che imposta un accento predefinito."""
         pulsante = QtWidgets.QPushButton(parent)
-        pulsante.setFixedSize(22, 22)
+        pulsante.setFixedSize(theme.scala(22), theme.scala(22))
+        self._pastiglie_colore.append(pulsante)
         pulsante.setCursor(Qt.CursorShape.PointingHandCursor)
         pulsante.setToolTip(colore)
         pulsante.setStyleSheet(
