@@ -397,6 +397,29 @@ scheda delle connessioni non esporta niente.
 | `Ctrl+D` | Apri o chiudi il pannello del dettaglio |
 | `Alt+Giù` / `Alt+Su` | Differenza successiva / precedente |
 | `Ctrl+E` / `Ctrl+S` | Esporta Excel / SQL |
+| `Ctrl++` / `Ctrl+-` | Ingrandisci / rimpicciolisci l'interfaccia |
+| `Ctrl+0` | Torna al 100% |
+
+### Dimensioni dell'interfaccia
+
+Due regolazioni separate, nella scheda **Configurazione**, perche' rispondono a
+due esigenze diverse:
+
+- **Ingrandimento** (80%, 90%, 100%, 110%, 125%, 150%, anche con `Ctrl++` e
+  `Ctrl+-`): scala testo e spazio insieme. Serve a chi fatica a leggere, e a chi
+  lavora su uno schermo piccolo.
+- **Compatta**: stringe lo spazio intorno ai contenuti **senza rimpicciolire il
+  testo**. L'albero dei risultati passa da 26 a 20 pixel di riga, cioe' da 16 a
+  21 righe per schermata; con l'ingrandimento all'80% si arriva a 24.
+
+Anche il minimo della finestra segue l'ingrandimento: era fisso a 800x500, e chi
+rimpiccioliva l'interfaccia per starci dentro su uno schermo piccolo trovava poi
+la finestra che non si stringeva. All'80% il minimo diventa 640x400.
+
+Le righe degli elenchi si stringono piu' del resto (vedi `FATTORE_COMPATTA_RIGHE`
+in `theme.py`): un bottone con il 40% del margine diventerebbe difficile da
+colpire, una riga no, e con il solo fattore generale la modalita' compatta
+guadagnava due righe per schermata - niente, per come si chiama.
 
 **Lettori di schermo.** I pulsanti a sola icona hanno un nome accessibile che
 include l'oggetto su cui agiscono ("Elimina la connessione PRODUZIONE"), non un

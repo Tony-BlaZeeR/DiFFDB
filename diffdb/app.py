@@ -33,7 +33,8 @@ def main() -> int:
 
     # Font e tavolozza prima dei widget: lo stile e' dell'applicazione, cosi'
     # vale anche per le finestre di dialogo native.
-    theme.applica(app, preferences.variante(), preferences.tema(), preferences.accento())
+    theme.applica(app, preferences.variante(), preferences.tema(), preferences.accento(),
+                  preferences.zoom(), preferences.densita())
     app.setWindowIcon(QtGui.QIcon(resource_path("images", "logo.png")))
 
     try:

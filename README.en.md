@@ -394,6 +394,28 @@ exports nothing.
 | `Ctrl+D` | Open or close the detail panel |
 | `Alt+Down` / `Alt+Up` | Next / previous difference |
 | `Ctrl+E` / `Ctrl+S` | Export Excel / SQL |
+| `Ctrl++` / `Ctrl+-` | Make the interface bigger / smaller |
+| `Ctrl+0` | Back to 100% |
+
+### Interface size
+
+Two separate settings, in the **Configuration** tab, because they answer two
+different needs:
+
+- **Zoom** (80%, 90%, 100%, 110%, 125%, 150%, also `Ctrl++` and `Ctrl+-`): scales
+  text and space together. For people who struggle to read, and for small screens.
+- **Compact**: tightens the space around the content **without shrinking the
+  text**. The results tree goes from 26 to 20 pixels per row, that is from 16 to
+  21 rows per screen; at 80% zoom you get 24.
+
+The window minimum follows the zoom too: it used to be fixed at 800x500, so
+anyone shrinking the interface to fit a small screen then found a window that
+would not shrink. At 80% the minimum becomes 640x400.
+
+List rows tighten more than the rest (see `FATTORE_COMPATTA_RIGHE` in
+`theme.py`): a button with 40% of its padding would be hard to hit, a row would
+not, and with the general factor alone compact mode gained two rows per screen -
+nothing, for something called compact.
 
 **Screen readers.** Icon-only buttons have an accessible name that includes the
 object they act on ("Delete the PRODUCTION connection"), not a generic "button".
