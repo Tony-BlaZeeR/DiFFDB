@@ -24,6 +24,6 @@ sqlparse==0.6.0        # 0.5.3 aveva 10 CVE note (PYSEC-2026-369x)
 # Driver: installa solo quelli che ti servono.
 psycopg2-binary==2.9.10   # PostgreSQL - nessuna dipendenza di sistema
 PyMySQL==1.1.1            # MySQL/MariaDB - Python puro
-oracledb==2.5.1           # Oracle in thin mode: NON richiede l'Instant Client
+oracledb==26.2.0           # Oracle in thin mode: NON richiede l'Instant Client
 # pyodbc==5.2.0           # SQL Server: richiede l'ODBC Driver installato sulla macchina
 pymssql==2.3.2            # SQL Server: si porta dietro il client, resta portable
