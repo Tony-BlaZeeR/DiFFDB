@@ -47,7 +47,7 @@ report = [
 # Driver: si installa quello che serve, non tutti.
 postgresql = ["psycopg2-binary>=2.9,<3"]
 mysql = ["PyMySQL>=1.1,<2"]
-oracle = ["oracledb>=2.5,<3"]        # thin mode: nessun Instant Client
+oracle = ["oracledb>=2.5,<27"]        # thin mode: nessun Instant Client
 mssql = ["pymssql>=2.3,<3"]
 all = [
     "diffdb[gui,report,postgresql,mysql,oracle,mssql]",
