@@ -1,12 +1,12 @@
 # GUI: PySide6 e' LGPL, compatibile con la licenza MIT di questo progetto.
 # (PyQt5 era GPL/commerciale: distribuire l'eseguibile avrebbe richiesto una licenza.)
-PySide6==6.8.1
-QtAwesome==1.4.0
+PySide6==6.12.1
+QtAwesome==1.4.2
 QtPy==2.4.3
 
 # Password nel portachiavi del sistema operativo (DPAPI/Keychain/Secret Service)
 # invece che in chiaro nel file delle connessioni.
-keyring==25.6.0
+keyring==25.7.0
 
 openpyxl==3.1.5
 pandas==2.3.1
@@ -18,12 +18,12 @@ pandas==2.3.1
 # Quella che conta per i pacchetti e' la prima: si costruiscono con 3.12.
 numpy==2.3.1; python_version >= "3.11"
 numpy==2.2.6; python_version < "3.11"
-SQLAlchemy==2.0.41
-sqlparse==0.6.0        # 0.5.3 aveva 10 CVE note (PYSEC-2026-369x)
+SQLAlchemy==2.0.59
+sqlparse==0.6.1        # 0.5.3 aveva 10 CVE note (PYSEC-2026-369x)
 
 # Driver: installa solo quelli che ti servono.
-psycopg2-binary==2.9.10   # PostgreSQL - nessuna dipendenza di sistema
-PyMySQL==1.1.1            # MySQL/MariaDB - Python puro
+psycopg2-binary==2.9.13   # PostgreSQL - nessuna dipendenza di sistema
+PyMySQL==1.2.4            # MySQL/MariaDB - Python puro
 oracledb==2.5.1           # Oracle in thin mode: NON richiede l'Instant Client
 # pyodbc==5.2.0           # SQL Server: richiede l'ODBC Driver installato sulla macchina
-pymssql==2.3.2            # SQL Server: si porta dietro il client, resta portable
+pymssql==2.4.8            # SQL Server: si porta dietro il client, resta portable
