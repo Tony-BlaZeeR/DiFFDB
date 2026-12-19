@@ -4,6 +4,9 @@ updates:
   # non diventano un problema di sicurezza.
   - package-ecosystem: pip
     directory: "/"
+    # Lo sviluppo sta su dev-dbDiff e main lo segue in fast-forward: una PR
+    # unita in main direttamente romperebbe quel rapporto.
+    target-branch: dev-dbDiff
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -11,8 +14,16 @@ updates:
       # Un aggiornamento per volta e' rumore: si raggruppano quelli minori.
       minori:
         update-types: ["minor", "patch"]
+        # Fuori dal gruppo PySide6, che e' il motore grafico di tutta
+        # l'applicazione, e PyInstaller, che decide cosa finisce negli
+        # eseguibili: il job che li costruisce non gira sulle PR, quindi il
+        # verde della CI non basta e vanno guardati uno per uno.
+        exclude-patterns:
+          - "PySide6"
+          - "pyinstaller"
 
   - package-ecosystem: github-actions
     directory: "/"
+    target-branch: dev-dbDiff
     schedule:
       interval: monthly
