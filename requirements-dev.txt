@@ -6,7 +6,7 @@
 
 pytest==8.3.4
 pytest-qt==4.4.0
-pytest-cov==6.0.0
+pytest-cov==7.1.0
 
 # Gli stessi controlli che gira la CI: falli girare prima di aprire una PR.
 ruff==0.9.6
